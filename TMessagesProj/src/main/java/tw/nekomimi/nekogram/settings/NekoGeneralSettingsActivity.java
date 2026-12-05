@@ -46,6 +46,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
     private final int doNotTranslateRow = rowId++;
     private final int autoTranslateRow = rowId++;
 
+    private final int hideContactsFromNavRow = rowId++;
     private final int hideNewsFromNavRow = rowId++;
     private final int hideForYouRow = rowId++;
 
@@ -163,6 +164,9 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
             items.add(TextSettingsCellFactory.of(translatorExternalAppRow, LocaleController.getString(R.string.TranslationProviderShort), getTranslatorExternalApp()).slug("translatorExternalApp"));
         }
         items.add(UItem.asShadow(LocaleController.getString(R.string.TranslateMessagesInfo1)));
+
+        items.add(UItem.asCheck(hideContactsFromNavRow, LocaleController.getString(R.string.HideContactsFromNav)).slug("hideContactsFromNav").setChecked(NekoConfig.hideContactsFromNav));
+        items.add(UItem.asShadow(LocaleController.getString(R.string.HideContactsFromNavAbout)));
 
         if (getMessagesController().newsFeedAllowed()) {
             items.add(UItem.asHeader(LocaleController.getString(R.string.NewsTitle)));
@@ -366,6 +370,11 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
                 NekoConfig.setForceHttpStreaming(i == 1);
                 listView.adapter.notifyItemChanged(position, PARTIAL);
             });
+        } else if (id == hideContactsFromNavRow) {
+            NekoConfig.toggleHideContactsFromNav();
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(NekoConfig.hideContactsFromNav);
+            }
         } else if (id == hideNewsFromNavRow) {
             NekoConfig.toggleHideNewsFromNav();
             if (view instanceof TextCheckCell) {

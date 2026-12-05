@@ -401,8 +401,9 @@
     <string name="CustomApiNone">Do not use custom API</string>
     <string name="CustomApiManual">Manual input</string>
     <string name="BlockSelectedText">Block selected text</string>
-    <string name="BlockSelectedTextDesc">Adds a filter rule that hides messages containing this text. You can edit it in Filter rules.</string>
-    <string name="BlockSelectedTextConfirm">Block</string>
-    <string name="FilterRuleAdded">Added to filter rules</string>
-    <string name="FilterRuleExists">This text is already in your filter rules</string>
+    <string name="BlockSelectedTextDone">Blocked. Edit the keywords in Message filter.</string>
+    <string name="BlockSelectedTextExists">This text is already in the message filter</string>
+    <string name="BlockSelectedTextEmpty">Nothing to block</string>
+    <string name="HideContactsFromNav">Hide Contacts tab</string>
+    <string name="HideContactsFromNavAbout">Removes the Contacts entry from the bottom bar. The page can still be reached by swiping.</string>
 </resources>

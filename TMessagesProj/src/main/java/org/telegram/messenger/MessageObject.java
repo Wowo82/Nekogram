@@ -2114,7 +2114,6 @@ public class MessageObject {
         filterOriginalText = messageText;
         filterOriginalCaption = caption;
         filterOriginalRestricted = isRestrictedMessage;
-        filterOriginalGenerateLayout = generateLayout;
         filterStateSaved = true;
         filterAction = -1;
         applyFilterState();
@@ -10552,7 +10551,6 @@ public class MessageObject {
     private CharSequence filterOriginalText;
     private CharSequence filterOriginalCaption;
     private boolean filterOriginalRestricted;
-    private boolean filterOriginalGenerateLayout;
     private boolean filterStateSaved;
 
     public boolean shouldBlockMessage() {
@@ -10594,18 +10592,19 @@ public class MessageObject {
         // 媒体消息的 caption 要到构造末尾的 generateCaption() 才生成, 此时 caption 为 null,
         // messageText 又可能已被替换为占位串, 因此用 messageOwner.message (caption 原文) 兜底.
         CharSequence filterMessageText = filterCollapsedApplied ? messageOwner.message : messageText;
+        if (filterMessageText != null && filterMessageText.length() == 0) {
+            filterMessageText = null; // 空文本不参与正则匹配，避免 .* 之类的表达式误伤控制消息
+        }
         CharSequence filterText = caption;
         if (filterText == null && messageText != null && !isMediaEmpty() && !filterCollapsedApplied) {
             filterText = messageOwner.message;
         }
-        if (result != MessageFilterRules.ACTION_HIDE && !TextUtils.isEmpty(NekoConfig.getMessageFilter())) {
-            try {
-                Pattern filterPattern = Pattern.compile(NekoConfig.getMessageFilter());
-                if ((filterMessageText != null && filterPattern.matcher(filterMessageText).find())
-                        || (filterText != null && filterPattern.matcher(filterText).find())) {
-                    result = MessageFilterRules.ACTION_HIDE;
-                }
-            } catch (Exception ignore) {
+        if (result != MessageFilterRules.ACTION_HIDE) {
+            final Pattern filterPattern = NekoConfig.getMessageFilterPattern();
+            if (filterPattern != null
+                    && ((filterMessageText != null && filterPattern.matcher(filterMessageText).find())
+                    || (filterText != null && filterPattern.matcher(filterText).find()))) {
+                result = MessageFilterRules.ACTION_HIDE;
             }
         }
         if (result != MessageFilterRules.ACTION_HIDE && MessageFilterRules.hasEnabledRules()) {

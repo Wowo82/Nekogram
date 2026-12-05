@@ -121,32 +121,6 @@ object MessageFilterRules {
         }
     }
 
-    /**
-     * 把一段文本作为「包含」规则加入过滤器（文本选择菜单的「屏蔽」用）.
-     * @return 新规则；若已存在等价的忽略大小写包含规则则返回 null.
-     */
-    @JvmStatic
-    fun addContainsRule(text: String, action: Int): Rule? {
-        val needle = text.trim()
-        if (needle.isEmpty()) return null
-        val rules = loadRaw().toMutableList()
-        val duplicated = rules.any {
-            it.matchType == MATCH_CONTAINS && it.caseInsensitive && it.matchValue.equals(needle, ignoreCase = true)
-        }
-        if (duplicated) return null
-        val rule = Rule(
-            id = UUID.randomUUID().toString(),
-            matchType = MATCH_CONTAINS,
-            matchValue = needle,
-            action = action,
-            enabled = true,
-            caseInsensitive = true,
-        )
-        rules.add(0, rule)
-        save(rules)
-        return rule
-    }
-
     /** 是否有启用的规则（用于快速短路）. */
     @JvmStatic
     fun hasEnabledRules(): Boolean = compiled().isNotEmpty()

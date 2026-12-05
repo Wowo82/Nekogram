@@ -372,8 +372,9 @@
     <string name="CustomApiNone">不使用自訂 API</string>
     <string name="CustomApiManual">手動輸入</string>
     <string name="BlockSelectedText">封鎖選取的文字</string>
-    <string name="BlockSelectedTextDesc">將新增一條過濾規則：訊息包含此文字時自動隱藏。可在「過濾規則」中修改。</string>
-    <string name="BlockSelectedTextConfirm">封鎖</string>
-    <string name="FilterRuleAdded">已加入過濾規則</string>
-    <string name="FilterRuleExists">此文字已在過濾規則中</string>
+    <string name="BlockSelectedTextDone">已封鎖，可在「訊息過濾器」中修改</string>
+    <string name="BlockSelectedTextExists">此文字已在訊息過濾器中</string>
+    <string name="BlockSelectedTextEmpty">沒有可封鎖的文字</string>
+    <string name="HideContactsFromNav">隱藏聯絡人標籤</string>
+    <string name="HideContactsFromNavAbout">從底部欄移除聯絡人入口，仍可左右滑動進入聯絡人頁。</string>
 </resources>

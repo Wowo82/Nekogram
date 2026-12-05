@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import tw.nekomimi.nekogram.helpers.AnalyticsHelper;
 import tw.nekomimi.nekogram.helpers.CloudSettingsHelper;
@@ -99,6 +100,7 @@ public class NekoConfig {
     public static boolean hideAllTab = false;
     public static boolean hideBottomNavigationBar = false;
     public static boolean hideChannelBottomButtons = false;
+    public static boolean hideContactsFromNav = false;
     public static boolean hideKeyboardOnChatScroll = false;
     public static boolean hideNewsForYou = true;
     public static boolean hideNewsFromNav = false;
@@ -221,6 +223,7 @@ public class NekoConfig {
             hideAllTab = preferences.getBoolean("hideAllTab", false);
             hideBottomNavigationBar = preferences.getBoolean("hideBottomNavigationBar", false);
             hideChannelBottomButtons = preferences.getBoolean("hideChannelBottomButtons", false);
+            hideContactsFromNav = preferences.getBoolean("hideContactsFromNav", false);
             hideKeyboardOnChatScroll = preferences.getBoolean("hideKeyboardOnChatScroll", false);
             hideNewsForYou = preferences.getBoolean("hideNewsForYou", true);
             hideNewsFromNav = preferences.getBoolean("hideNewsFromNav", false);
@@ -383,6 +386,9 @@ public class NekoConfig {
         }
         if (preferences.contains("hideChannelBottomButtons")) {
             object.addProperty("hideChannelBottomButtons", preferences.getBoolean("hideChannelBottomButtons", false));
+        }
+        if (preferences.contains("hideContactsFromNav")) {
+            object.addProperty("hideContactsFromNav", preferences.getBoolean("hideContactsFromNav", false));
         }
         if (preferences.contains("hideKeyboardOnChatScroll")) {
             object.addProperty("hideKeyboardOnChatScroll", preferences.getBoolean("hideKeyboardOnChatScroll", false));
@@ -658,6 +664,9 @@ public class NekoConfig {
         }
         if (object.has("hideChannelBottomButtons")) {
             editor.putBoolean("hideChannelBottomButtons", object.get("hideChannelBottomButtons").getAsBoolean());
+        }
+        if (object.has("hideContactsFromNav")) {
+            editor.putBoolean("hideContactsFromNav", object.get("hideContactsFromNav").getAsBoolean());
         }
         if (object.has("hideKeyboardOnChatScroll")) {
             editor.putBoolean("hideKeyboardOnChatScroll", object.get("hideKeyboardOnChatScroll").getAsBoolean());
@@ -1008,6 +1017,11 @@ public class NekoConfig {
         preferences.edit().putBoolean("hideNewsFromNav", hideNewsFromNav).apply();
     }
 
+    public static void toggleHideContactsFromNav() {
+        hideContactsFromNav = !hideContactsFromNav;
+        preferences.edit().putBoolean("hideContactsFromNav", hideContactsFromNav).apply();
+    }
+
     public static void toggleHideStories() {
         hideStories = !hideStories;
         preferences.edit().putBoolean("hideStories", hideStories).apply();
@@ -1102,9 +1116,57 @@ public class NekoConfig {
         return messageFilter;
     }
 
+    private static Pattern compiledMessageFilter;
+    private static String compiledMessageFilterSource;
+
+    /** 已编译的消息过滤器；为空或正则非法时返回 null。文本变化后自动重建。 */
+    public static synchronized Pattern getMessageFilterPattern() {
+        final String source = messageFilter;
+        if (source == null || source.isEmpty()) {
+            compiledMessageFilter = null;
+            compiledMessageFilterSource = null;
+            return null;
+        }
+        if (!source.equals(compiledMessageFilterSource)) {
+            compiledMessageFilterSource = source;
+            try {
+                compiledMessageFilter = Pattern.compile(source);
+            } catch (Exception e) {
+                compiledMessageFilter = null;
+            }
+        }
+        return compiledMessageFilter;
+    }
+
     public static void setMessageFilter(String value) {
         messageFilter = value;
         preferences.edit().putString("messageFilter1", value).apply();
+    }
+
+    /** 字面量追加一条关键字到消息过滤器，供聊天文本选择的「屏蔽」使用。 */
+    public static final int FILTER_KEYWORD_ADDED = 1;
+    public static final int FILTER_KEYWORD_EXISTS = 0;
+    public static final int FILTER_KEYWORD_INVALID = -1;
+
+    /**
+     * 把文本作为字面量（Pattern.quote）追加到消息过滤器正则里。
+     * 例如选中「代充」后过滤器变成 {@code 旧正则|代充|...}，复用原有的消息过滤器而不是新建过滤规则。
+     */
+    public static synchronized int appendMessageFilterKeyword(String text) {
+        final String needle = text == null ? "" : text.trim();
+        if (needle.isEmpty()) {
+            return FILTER_KEYWORD_INVALID;
+        }
+        final String quoted = Pattern.quote(needle);
+        final String current = messageFilter == null ? "" : messageFilter.trim();
+        if (("|" + current + "|").contains("|" + quoted + "|")) {
+            return FILTER_KEYWORD_EXISTS;
+        }
+        if (current.length() + quoted.length() + 1 > 3500) {
+            return FILTER_KEYWORD_INVALID;
+        }
+        setMessageFilter(current.isEmpty() ? quoted : current + "|" + quoted);
+        return FILTER_KEYWORD_ADDED;
     }
 
     public static void toggleIgnoreBlocked() {

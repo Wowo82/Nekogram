@@ -22275,6 +22275,20 @@ public class ChatActivity extends BaseFragment implements
     }
 
     /**
+     * 是否应从会话列表里整条移除：命中「隐藏」且有实际内容。
+     * 排除日期分隔、服务消息和 TL_messageEmpty 删除通知，避免把控制消息一起丢掉。
+     */
+    private static boolean shouldHideFromList(MessageObject o) {
+        if (o == null || o.isDateObject || !o.isBlockedMessage()) {
+            return false;
+        }
+        if (o.messageOwner == null || o.messageOwner.action != null) {
+            return false;
+        }
+        return !TextUtils.isEmpty(o.messageOwner.message) || o.messageOwner.media != null;
+    }
+
+    /**
      * 过滤规则变化（含文本选择菜单里的「屏蔽」）后，重算当前会话里已加载的消息并刷新列表。
      */
     private void onMessageFilterRulesChanged() {
@@ -22285,6 +22299,13 @@ public class ChatActivity extends BaseFragment implements
             MessageObject messageObject = messages.get(a);
             if (messageObject != null) {
                 messageObject.refreshFilterState();
+            }
+        }
+        // 「隐藏」的消息直接移出列表（只清空文本会留下空白气泡占位）。
+        for (int a = messages.size() - 1; a >= 0; a--) {
+            MessageObject messageObject = messages.get(a);
+            if (shouldHideFromList(messageObject)) {
+                messages.remove(a);
             }
         }
         if (chatAdapter != null) {
@@ -22811,6 +22832,17 @@ public class ChatActivity extends BaseFragment implements
             } else if (a < 2 && action instanceof TLRPC.TL_messageActionChatEditPhoto) {
                 dropPhotoAction = action;
             }
+        }
+        // 命中「隐藏」过滤的消息不进入列表：复制一份再剔除，避免改动 NotificationCenter 共享的 messArr。
+        {
+            ArrayList<MessageObject> filtered = new ArrayList<>(messArr.size());
+            for (int i = 0; i < messArr.size(); i++) {
+                MessageObject o = messArr.get(i);
+                if (!shouldHideFromList(o)) {
+                    filtered.add(o);
+                }
+            }
+            messArr = filtered;
         }
         for (int a = 0; a < messArr.size(); a++) {
             MessageObject obj = messArr.get(a);
@@ -27232,6 +27264,10 @@ public class ChatActivity extends BaseFragment implements
         for (int a = 0, N = arr.size(); a < N; a++) {
             FileLog.d("processNewMessages " + a + " our of " + N);
             MessageObject messageObject = arr.get(a);
+            // 命中「隐藏」过滤的新消息直接丢弃，不插入列表。
+            if (shouldHideFromList(messageObject)) {
+                continue;
+            }
             if (!isAd) {
                 isAd = messageObject.isSponsored();
             }

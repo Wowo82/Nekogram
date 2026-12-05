@@ -347,6 +347,8 @@
     <string name="PassQREncryption">使用 Nekogram 扫描登录。</string>
     <string name="InvalidPassQr">通行密钥二维码无效</string>
     <string name="HideNewsFromNav">从底部导航隐藏</string>
+    <string name="HideContactsFromNav">隐藏联系人标签</string>
+    <string name="HideContactsFromNavAbout">从底部栏移除联系人入口，仍可左右滑动进入联系人页。</string>
     <string name="HideNewsForYou">隐藏“为你推荐”</string>
     <!-- Accessibility -->
     <string name="AccessibilitySettings">无障碍设置</string>
@@ -397,8 +399,7 @@
     <string name="CustomApiNone">不使用自定义 API</string>
     <string name="CustomApiManual">手动输入</string>
     <string name="BlockSelectedText">屏蔽选中文本</string>
-    <string name="BlockSelectedTextDesc">将添加一条过滤规则：消息包含该文本时自动隐藏。可在「过滤规则」中修改。</string>
-    <string name="BlockSelectedTextConfirm">屏蔽</string>
-    <string name="FilterRuleAdded">已添加到过滤规则</string>
-    <string name="FilterRuleExists">该文本已在过滤规则中</string>
+    <string name="BlockSelectedTextDone">已屏蔽，可在「消息过滤器」中修改</string>
+    <string name="BlockSelectedTextExists">该文本已在消息过滤器中</string>
+    <string name="BlockSelectedTextEmpty">没有可屏蔽的文本</string>
 </resources>
