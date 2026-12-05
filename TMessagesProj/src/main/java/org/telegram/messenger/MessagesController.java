@@ -8965,9 +8965,10 @@ public class MessagesController extends BaseController implements NotificationCe
             } else if (response instanceof TLRPC.TL_help_promoData) {
                 TLRPC.TL_help_promoData res = (TLRPC.TL_help_promoData) response;
 
-                long did = 0;
+                long did;
                 if (res.proxy && NekoConfig.hideProxySponsorChannel) {
                     // 隐藏代理赞助商频道：不写入 promoDialog，1 小时后再检查
+                    did = 0;
                     nextPromoInfoCheckTime = getConnectionsManager().getCurrentTime() + 60 * 60;
                     noDialog = true;
                     getGlobalMainSettings().edit().putInt("nextPromoInfoCheckTime", nextPromoInfoCheckTime).apply();
