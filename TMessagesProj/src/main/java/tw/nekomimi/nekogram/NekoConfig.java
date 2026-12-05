@@ -142,6 +142,8 @@ public class NekoConfig {
     public static boolean useSystemEmoji = false;
     public static boolean voiceEnhancements = false;
 
+    public static String filterRules = "[]";
+    public static String messageFilter = "";
     public static String cfAccountID = "";
     public static String cfApiToken = "";
     public static String externalTranslationProvider;
@@ -248,6 +250,8 @@ public class NekoConfig {
             unmuteVideosWithVolumeButtons = preferences.getBoolean("unmuteVideosWithVolumeButtons", true);
             useSystemEmoji = preferences.getBoolean("useSystemEmoji", false);
             voiceEnhancements = preferences.getBoolean("voiceEnhancements", false);
+            filterRules = preferences.getString("filterRules", "[]");
+            messageFilter = preferences.getString("messageFilter1", "");
             cfAccountID = preferences.getString("cfAccountID", "");
             cfApiToken = preferences.getString("cfApiToken", "");
             externalTranslationProvider = preferences.getString("externalTranslationProvider", null);
@@ -378,6 +382,12 @@ public class NekoConfig {
         }
         if (preferences.contains("hideTimeOnSticker")) {
             object.addProperty("hideTimeOnSticker", preferences.getBoolean("hideTimeOnSticker", false));
+        }
+        if (preferences.contains("filterRules")) {
+            object.addProperty("filterRules", preferences.getString("filterRules", "[]"));
+        }
+        if (preferences.contains("messageFilter1")) {
+            object.addProperty("messageFilter1", preferences.getString("messageFilter1", ""));
         }
         if (preferences.contains("ignoreBlocked2")) {
             object.addProperty("ignoreBlocked2", preferences.getBoolean("ignoreBlocked2", false));
@@ -638,6 +648,12 @@ public class NekoConfig {
         }
         if (object.has("hideTimeOnSticker")) {
             editor.putBoolean("hideTimeOnSticker", object.get("hideTimeOnSticker").getAsBoolean());
+        }
+        if (object.has("filterRules")) {
+            editor.putString("filterRules", object.get("filterRules").getAsString());
+        }
+        if (object.has("messageFilter1")) {
+            editor.putString("messageFilter1", object.get("messageFilter1").getAsString());
         }
         if (object.has("ignoreBlocked2")) {
             editor.putBoolean("ignoreBlocked2", object.get("ignoreBlocked2").getAsBoolean());
@@ -966,6 +982,24 @@ public class NekoConfig {
     public static void toggleHideTimeOnSticker() {
         hideTimeOnSticker = !hideTimeOnSticker;
         preferences.edit().putBoolean("hideTimeOnSticker", hideTimeOnSticker).apply();
+    }
+
+    public static String getFilterRules() {
+        return filterRules;
+    }
+
+    public static void setFilterRules(String value) {
+        filterRules = value;
+        preferences.edit().putString("filterRules", value).apply();
+    }
+
+    public static String getMessageFilter() {
+        return messageFilter;
+    }
+
+    public static void setMessageFilter(String value) {
+        messageFilter = value;
+        preferences.edit().putString("messageFilter1", value).apply();
     }
 
     public static void toggleIgnoreBlocked() {

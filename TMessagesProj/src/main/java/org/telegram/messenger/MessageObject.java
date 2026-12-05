@@ -133,6 +133,7 @@ import java.util.regex.Pattern;
 
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.helpers.MessageFilterHelper;
+import tw.nekomimi.nekogram.helpers.MessageFilterRules;
 import tw.nekomimi.nekogram.helpers.MessageHelper;
 import tw.nekomimi.nekogram.helpers.WebpageHelper;
 import tw.nekomimi.nekogram.syntaxhighlight.SyntaxHighlight;
@@ -662,7 +663,7 @@ public class MessageObject {
     }
 
     public boolean hasMediaSpoilers() {
-        return !isRepostPreview && (messageOwner.media != null && messageOwner.media.spoiler || needDrawBluredPreview() || shouldBlockMessage()) || isHiddenSensitive();
+        return !isRepostPreview && (messageOwner.media != null && messageOwner.media.spoiler || needDrawBluredPreview() || shouldBlockMessage() || filterAction == MessageFilterRules.ACTION_SPOILER) || isHiddenSensitive();
     }
 
     public Boolean isSensitiveCached;
@@ -1437,7 +1438,7 @@ public class MessageObject {
             boolean blocked = false;
             for (int a = (reversed ? count - 1 : 0); (reversed ? a >= 0 : a < count);) {
                 MessageObject messageObject = messages.get(a);
-                blocked = blocked || messageObject.shouldBlockMessage();
+                blocked = blocked || messageObject.shouldBlockMessage() || messageObject.getFilterAction() == MessageFilterRules.ACTION_HIDE;
                 if (a == (reversed ? count - 1 : 0)) {
                     messageObject.isOutOwnerCached = null;
                     isOut = messageObject.isOutOwner();
@@ -2108,6 +2109,40 @@ public class MessageObject {
         }
 
         updateMessageText(users, chats, sUsers, sChats);
+
+        // ---- message filter rules (ported from Nnngram) ----
+        filterAction = -1;
+        int filterAct = getFilterAction();
+        if (filterAct == MessageFilterRules.ACTION_SPOILER && filterSpoilerEntity == null && !isRestrictedMessage) {
+            int filterLen = messageOwner.message != null ? messageOwner.message.length() : 0;
+            if (filterLen > 0 && messageOwner.entities != null) {
+                TLRPC.TL_messageEntitySpoiler filterSpoiler = new TLRPC.TL_messageEntitySpoiler();
+                filterSpoiler.offset = 0;
+                filterSpoiler.length = filterLen;
+                messageOwner.entities.add(filterSpoiler);
+                filterSpoilerEntity = filterSpoiler;
+            }
+            isSpoilersRevealed = false;
+            isMediaSpoilersRevealed = false;
+        } else if (filterAct != MessageFilterRules.ACTION_SPOILER && filterSpoilerEntity != null) {
+            if (messageOwner.entities != null) {
+                messageOwner.entities.remove(filterSpoilerEntity);
+            }
+            filterSpoilerEntity = null;
+        }
+        if (filterAct == MessageFilterRules.ACTION_COLLAPSE && !isRestrictedMessage) {
+            messageText = LocaleController.getString(R.string.filterActionCollapsePlaceholder);
+            caption = null;
+            isRestrictedMessage = true;
+            filterCollapsedApplied = true;
+        } else if (filterAct == MessageFilterRules.ACTION_HIDE) {
+            messageText = "";
+            caption = null;
+            isRestrictedMessage = true;
+            generateLayout = false;
+        }
+        // ---- end message filter rules ----
+
         setType();
         if (generateLayout) {
             updateTranslation(false);
@@ -10530,11 +10565,76 @@ public class MessageObject {
 
     public Boolean messageBlocked;
 
+    /** 消息过滤动作, -1 表示未计算. 见 MessageFilterRules.ACTION_*. */
+    public int filterAction = -1;
+    /** 规则变更时需要移除, 保存已注入的 spoiler entity 引用. */
+    public TLRPC.MessageEntity filterSpoilerEntity = null;
+    /** 标记 COLLAPSE 占位替换是否已应用. */
+    public boolean filterCollapsedApplied = false;
+
     public boolean shouldBlockMessage() {
         if (messageBlocked == null) {
             messageBlocked = MessageFilterHelper.shouldBlockMessage(this);
         }
         return messageBlocked;
+    }
+
+    public boolean isBlockedMessage() {
+        return getFilterAction() == MessageFilterRules.ACTION_HIDE;
+    }
+
+    /**
+     * 返回此消息应执行的过滤动作 (见 MessageFilterRules).
+     * 首次调用时计算并缓存到 filterAction.
+     */
+    public int getFilterAction() {
+        if (filterAction != -1) {
+            return filterAction;
+        }
+        int result = MessageFilterRules.ACTION_NONE;
+        MessagesController messagesController = MessagesController.getInstance(currentAccount);
+        if (NekoConfig.ignoreBlocked) {
+            long filterFromId = getFromChatId();
+            TLRPC.UserFull filterUserFull = messagesController.getUserFull(filterFromId);
+            boolean filterBlocked = filterUserFull != null && filterUserFull.blocked;
+            if (!filterBlocked) {
+                filterBlocked = messagesController.blockePeers.indexOfKey(filterFromId) >= 0;
+            }
+            if (!filterBlocked && messageOwner.fwd_from != null && messageOwner.fwd_from.from_id != null) {
+                filterBlocked = messagesController.blockePeers.indexOfKey(
+                        MessageObject.getPeerId(messageOwner.fwd_from.from_id)) >= 0;
+            }
+            if (filterBlocked) {
+                result = MessageFilterRules.ACTION_HIDE;
+            }
+        }
+        // 媒体消息的 caption 要到构造末尾的 generateCaption() 才生成, 此时 caption 为 null,
+        // messageText 又可能已被替换为占位串, 因此用 messageOwner.message (caption 原文) 兜底.
+        CharSequence filterMessageText = filterCollapsedApplied ? messageOwner.message : messageText;
+        CharSequence filterText = caption;
+        if (filterText == null && messageText != null && !isMediaEmpty() && !filterCollapsedApplied) {
+            filterText = messageOwner.message;
+        }
+        if (result != MessageFilterRules.ACTION_HIDE && !TextUtils.isEmpty(NekoConfig.getMessageFilter())) {
+            try {
+                Pattern filterPattern = Pattern.compile(NekoConfig.getMessageFilter());
+                if ((filterMessageText != null && filterPattern.matcher(filterMessageText).find())
+                        || (filterText != null && filterPattern.matcher(filterText).find())) {
+                    result = MessageFilterRules.ACTION_HIDE;
+                }
+            } catch (Exception ignore) {
+            }
+        }
+        if (result != MessageFilterRules.ACTION_HIDE && MessageFilterRules.hasEnabledRules()) {
+            long filterViaBotId = messageOwner != null ? messageOwner.via_bot_id : 0L;
+            String filterViaBotName = messageOwner != null ? messageOwner.via_bot_name : null;
+            int fromRules = MessageFilterRules.match(filterMessageText, filterText, getSenderId(), filterViaBotId, filterViaBotName);
+            if (fromRules > result) {
+                result = fromRules;
+            }
+        }
+        filterAction = result;
+        return result;
     }
 
     public long getSavedDialogId() {

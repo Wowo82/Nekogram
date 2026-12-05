@@ -354,4 +354,39 @@
 
     <!-- Accessibility -->
     <string name="AccessibilitySettings">Accessibility settings</string>
+    <string name="MessageFilter">Message filter</string>
+    <string name="MessageFilterDesc">Hide or replace messages matching this regular expression. Leave empty to disable.</string>
+    <string name="Pattern">Pattern</string>
+    <string name="InvalidPattern">Invalid pattern</string>
+    <string name="filterActionCollapsePlaceholder">Filtered message</string>
+    <string name="FilterRulesTitle">Filter rules</string>
+    <string name="FilterRulesAdd">Add rule</string>
+    <string name="FilterRulesEdit">Edit rule</string>
+    <string name="FilterRulesExport">Export rules</string>
+    <string name="FilterRulesImport">Import rules</string>
+    <string name="FilterRulesImportHint">Paste rules JSON here</string>
+    <string name="FilterRulesExportCopied">Rules copied to clipboard</string>
+    <string name="FilterRulesImportFailed">Invalid rules JSON</string>
+    <string name="FilterRulesHint">Rules apply to incoming and outgoing messages. Hide removes the message, Collapse replaces the text with a placeholder, Spoiler covers it until tapped. Multiple matches use the strongest action.</string>
+    <string name="FilterRulesMatchType">Match by</string>
+    <string name="FilterRulesMatchContains">Contains text</string>
+    <string name="FilterRulesMatchRegex">Regular expression</string>
+    <string name="FilterRulesMatchSenderId">Sender ID</string>
+    <string name="FilterRulesMatchViaBot">Sent via bot</string>
+    <string name="FilterRulesMatchValue">Value</string>
+    <string name="FilterRulesMatchValueHint">Text, pattern or numeric id</string>
+    <string name="FilterRulesCaseInsensitive">Case insensitive</string>
+    <string name="FilterRulesAction">Action</string>
+    <string name="FilterRulesActionHide">Hide</string>
+    <string name="FilterRulesActionCollapse">Collapse</string>
+    <string name="FilterRulesActionSpoiler">Spoiler</string>
+    <string name="FilterRulesDeleteTitle">Delete rule</string>
+    <string name="FilterRulesDeleteConfirm">Are you sure you want to delete this rule?</string>
+    <string name="FilterRulesEnable">Enable</string>
+    <string name="FilterRulesDisable">Disable</string>
+    <string name="FilterRulesMoveUp">Move up</string>
+    <string name="FilterRulesMoveDown">Move down</string>
+    <string name="FilterRulesDisabled">disabled</string>
+    <string name="FilterRulesSenderIdInvalid">Invalid sender id</string>
+    <string name="FilterRulesViaBotInvalid">Invalid bot id (use * for any)</string>
 </resources>
