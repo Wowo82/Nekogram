@@ -663,7 +663,7 @@ public class MessageObject {
     }
 
     public boolean hasMediaSpoilers() {
-        return !isRepostPreview && (messageOwner.media != null && messageOwner.media.spoiler || needDrawBluredPreview() || shouldBlockMessage() || filterAction == MessageFilterRules.ACTION_SPOILER) || isHiddenSensitive();
+        return !isRepostPreview && (messageOwner.media != null && messageOwner.media.spoiler || needDrawBluredPreview() || shouldBlockMessage() || getFilterAction() == MessageFilterRules.ACTION_SPOILER) || isHiddenSensitive();
     }
 
     public Boolean isSensitiveCached;
@@ -10543,6 +10543,7 @@ public class MessageObject {
 
     /** 消息过滤动作, -1 表示未计算. 见 MessageFilterRules.ACTION_*. */
     public int filterAction = -1;
+    private int filterActionVersion = -1;
     /** 规则变更时需要移除, 保存已注入的 spoiler entity 引用. */
     public TLRPC.MessageEntity filterSpoilerEntity = null;
     /** 标记 COLLAPSE 占位替换是否已应用. */
@@ -10569,7 +10570,7 @@ public class MessageObject {
      * 首次调用时计算并缓存到 filterAction.
      */
     public int getFilterAction() {
-        if (filterAction != -1) {
+        if (filterAction != -1 && filterActionVersion == NekoConfig.filterVersion) {
             return filterAction;
         }
         int result = MessageFilterRules.ACTION_NONE;
@@ -10616,6 +10617,7 @@ public class MessageObject {
             }
         }
         filterAction = result;
+        filterActionVersion = NekoConfig.filterVersion;
         return result;
     }
 

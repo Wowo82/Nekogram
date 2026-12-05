@@ -9,6 +9,8 @@ import com.google.gson.JsonParser;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.util.Collections;
@@ -1072,6 +1074,7 @@ public class NekoConfig {
     public static void setFilterRules(String value) {
         filterRules = value;
         preferences.edit().putString("filterRules", value).apply();
+        bumpFilterVersion();
     }
 
     public static int getCustomApiType() {
@@ -1146,11 +1149,83 @@ public class NekoConfig {
     }
 
     public static String getMessageFilter() {
-        return messageFilter;
+        return normalizeQuotedLiterals(messageFilter);
+    }
+
+    /**
+     * 把正则里的 {@code \Q...\E} 字面量块改写成逐个字符转义的形式。
+     * 两者语义等价，但后者在设置页里更易读、也能和手动输入的正则混写。
+     * 只做展示/落盘规范化，不改匹配行为。
+     */
+    public static String normalizeQuotedLiterals(String src) {
+        if (src == null || src.indexOf("\\Q") < 0) {
+            return src;
+        }
+        StringBuilder out = new StringBuilder(src.length() + 8);
+        int i = 0;
+        while (i < src.length()) {
+            int q = src.indexOf("\\Q", i);
+            if (q < 0) {
+                out.append(src, i, src.length());
+                break;
+            }
+            out.append(src, i, q);
+            int e = src.indexOf("\\E", q + 2);
+            String inner = e < 0 ? src.substring(q + 2) : src.substring(q + 2, e);
+            out.append(escapeRegexLiteral(inner));
+            i = e < 0 ? src.length() : e + 2;
+        }
+        return out.toString();
     }
 
     private static Pattern compiledMessageFilter;
     private static String compiledMessageFilterSource;
+
+    /**
+     * 过滤器/规则版本号。每次过滤器或规则变化都 +1，让已缓存的 MessageObject 重新匹配，
+     * 否则旧消息会一直用建对象时的匹配结果（表现为"改了过滤器但不生效"）。
+     */
+    public static volatile int filterVersion = 1;
+
+    public static void bumpFilterVersion() {
+        filterVersion++;
+    }
+
+    private static final String REGEX_META = "\\^$.|?*+()[]{}";
+
+    /** 把文本转义成"只匹配字面量"的正则片段（不用 \Q..\E，存进去更易读）。 */
+    public static String escapeRegexLiteral(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(text.length() + 8);
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (REGEX_META.indexOf(c) >= 0) {
+                sb.append('\\');
+            }
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 设置页展示用的简短摘要：还原 \Q..\E、去掉字面量转义反斜杠、把 | 换成 ·，超长截断。
+     * 不改变实际存储的正则。
+     */
+    public static String getMessageFilterSummary(int maxLen) {
+        String src = messageFilter == null ? "" : messageFilter.trim();
+        if (src.isEmpty()) {
+            return "";
+        }
+        String shown = src.replace("\\Q", "").replace("\\E", "");
+        shown = shown.replaceAll("\\\\([\\\\^$.|?*+()\\[\\]{}])", "$1");
+        shown = shown.replace("|", " · ");
+        if (maxLen > 0 && shown.length() > maxLen) {
+            shown = shown.substring(0, maxLen) + "…";
+        }
+        return shown;
+    }
 
     /** 已编译的消息过滤器；为空或正则非法时返回 null。文本变化后自动重建。 */
     public static synchronized Pattern getMessageFilterPattern() {
@@ -1172,8 +1247,20 @@ public class NekoConfig {
     }
 
     public static void setMessageFilter(String value) {
+        value = normalizeQuotedLiterals(value == null ? "" : value.trim());
         messageFilter = value;
         preferences.edit().putString("messageFilter1", value).apply();
+        bumpFilterVersion();
+        notifyMessageFilterChanged();
+    }
+
+    /** 通知所有账号的聊天界面重算过滤结果（过滤器可能在任何入口被修改）。 */
+    public static void notifyMessageFilterChanged() {
+        AndroidUtilities.runOnUIThread(() -> {
+            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.messageFilterRulesChanged);
+            }
+        });
     }
 
     /** 字面量追加一条关键字到消息过滤器，供聊天文本选择的「屏蔽」使用。 */
@@ -1182,7 +1269,7 @@ public class NekoConfig {
     public static final int FILTER_KEYWORD_INVALID = -1;
 
     /**
-     * 把文本作为字面量（Pattern.quote）追加到消息过滤器正则里。
+     * 把文本作为字面量（仅转义正则元字符）追加到消息过滤器正则里。
      * 例如选中「代充」后过滤器变成 {@code 旧正则|代充|...}，复用原有的消息过滤器而不是新建过滤规则。
      */
     public static synchronized int appendMessageFilterKeyword(String text) {
@@ -1190,7 +1277,7 @@ public class NekoConfig {
         if (needle.isEmpty()) {
             return FILTER_KEYWORD_INVALID;
         }
-        final String quoted = Pattern.quote(needle);
+        final String quoted = escapeRegexLiteral(needle);
         final String current = messageFilter == null ? "" : messageFilter.trim();
         if (("|" + current + "|").contains("|" + quoted + "|")) {
             return FILTER_KEYWORD_EXISTS;

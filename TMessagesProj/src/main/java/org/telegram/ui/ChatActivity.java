@@ -22288,6 +22288,22 @@ public class ChatActivity extends BaseFragment implements
         return !TextUtils.isEmpty(o.messageOwner.message) || o.messageOwner.media != null;
     }
 
+    /** 消息已从 messages 移除时同步清掉 id 索引，避免后续按 id 反查到"僵尸"对象。 */
+    private void dropFromMessagesDict(MessageObject o) {
+        if (o == null || messagesDict == null) {
+            return;
+        }
+        final int id = o.getId();
+        if (id == 0) {
+            return;
+        }
+        for (SparseArray<MessageObject> dict : messagesDict) {
+            if (dict != null) {
+                dict.remove(id);
+            }
+        }
+    }
+
     /**
      * 过滤规则变化（含文本选择菜单里的「屏蔽」）后，重算当前会话里已加载的消息并刷新列表。
      */
@@ -22302,14 +22318,29 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         // 「隐藏」的消息直接移出列表（只清空文本会留下空白气泡占位）。
+        boolean removed = false;
         for (int a = messages.size() - 1; a >= 0; a--) {
             MessageObject messageObject = messages.get(a);
             if (shouldHideFromList(messageObject)) {
                 messages.remove(a);
+                dropFromMessagesDict(messageObject);
+                removed = true;
             }
         }
         if (chatAdapter != null) {
             chatAdapter.updateRowsSafe(); // 先重算 messagesStartRow/messagesEndRow/rowCount
+        }
+        if (removed) {
+            // 列表内容变短后必须重算顶部留白，否则第一条消息会顶到置顶卡片/搜索栏下面造成重叠。
+            invalidateChatListViewTopPadding();
+            updateChatListViewTopPadding();
+            invalidateMessagesVisiblePart = true;
+            if (chatListView != null) {
+                chatListView.requestLayout();
+                chatListView.invalidate();
+            }
+        }
+        if (chatAdapter != null) {
             chatAdapter.notifyDataSetChanged();
         }
         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);

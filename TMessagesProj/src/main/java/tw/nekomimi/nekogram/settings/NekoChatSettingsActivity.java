@@ -112,7 +112,7 @@ public class NekoChatSettingsActivity extends BaseNekoSettingsActivity {
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.Chat)));
         items.add(UItem.asCheck(ignoreBlockedRow, LocaleController.getString(R.string.IgnoreBlocked), LocaleController.getString(R.string.IgnoreBlockedAbout)).slug("ignoreBlocked").setChecked(NekoConfig.ignoreBlocked));
-        items.add(TextSettingsCellFactory.of(messageFilterRow, LocaleController.getString(R.string.MessageFilter), NekoConfig.getMessageFilter()).slug("messageFilter"));
+        items.add(TextSettingsCellFactory.of(messageFilterRow, LocaleController.getString(R.string.MessageFilter), NekoConfig.getMessageFilterSummary(20)).slug("messageFilter"));
         items.add(TextSettingsCellFactory.of(filterRulesRow, LocaleController.getString(R.string.FilterRulesTitle), "").slug("filterRules"));
         items.add(UItem.asCheck(quickForwardRow, LocaleController.getString(R.string.QuickForward)).slug("quickForward").setChecked(NekoConfig.quickForward));
         items.add(UItem.asCheck(hideKeyboardOnChatScrollRow, LocaleController.getString(R.string.HideKeyboardOnChatScroll)).slug("hideKeyboardOnChatScroll").setChecked(NekoConfig.hideKeyboardOnChatScroll));

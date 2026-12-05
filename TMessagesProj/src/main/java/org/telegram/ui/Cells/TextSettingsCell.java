@@ -124,7 +124,8 @@ public class TextSettingsCell extends FrameLayout {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), AndroidUtilities.dp(50) + (needDivider ? 1 : 0));
 
         int availableWidth = getMeasuredWidth() - getPaddingLeft() - getPaddingRight() - AndroidUtilities.dp(34);
-        int width = betterLayout ? availableWidth : availableWidth / 2;
+        // 值文本最多占 62%，避免超长内容把标题挤成 0 宽后从左边溢出、与标题重叠。
+        int width = (int) (availableWidth * (betterLayout ? 0.62f : 0.5f));
         if (valueImageView.getVisibility() == VISIBLE) {
             valueImageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY));
         }
