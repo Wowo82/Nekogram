@@ -22309,6 +22309,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         if (chatAdapter != null) {
+            chatAdapter.updateRowsSafe(); // 先重算 messagesStartRow/messagesEndRow/rowCount
             chatAdapter.notifyDataSetChanged();
         }
         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
