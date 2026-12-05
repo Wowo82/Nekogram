@@ -10651,7 +10651,6 @@ public class MessageObject {
             messageText = "";
             caption = null;
             isRestrictedMessage = true;
-            generateLayout = false;
         }
     }
 
@@ -10671,7 +10670,6 @@ public class MessageObject {
         messageText = filterOriginalText;
         caption = filterOriginalCaption;
         isRestrictedMessage = filterOriginalRestricted;
-        generateLayout = filterOriginalGenerateLayout;
         filterCollapsedApplied = false;
         filterAction = -1;
         applyFilterState();
