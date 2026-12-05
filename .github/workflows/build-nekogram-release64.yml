@@ -112,23 +112,27 @@ jobs:
           import re, sys
           p = 'TMessagesProj/jni/colorado/colorado.cpp'
           s = open(p).read()
+          # NOTE: file may not end with a trailing newline after the function,
+          # so do not require "\n}\n" at the end.
           patched, n = re.subn(
-              r'bool check_signature\(\) \{.*?\n\}\n',
+              r'bool check_signature\(\) \{.*?\n\}',
               'bool check_signature() {\n'
               '    // custom keystore build: original DER/CRC32 pinning cannot match,\n'
               '    // and the original body calls kill_self() before returning.\n'
               '    return true;\n'
-              '}\n',
+              '}',
               s, count=1, flags=re.S)
           if n != 1:
-              print('ERROR: check_signature not found', file=sys.stderr); sys.exit(1)
+              print('ERROR: check_signature pattern not found (matches=%d)' % n, file=sys.stderr)
+              sys.exit(1)
           open(p, 'w').write(patched)
-          print('patched check_signature ->', n)
+          print('patched check_signature, count =', n)
           PYEOF
-          echo "--- result ---"
+          echo "--- patched function ---"
           sed -n '/bool check_signature/,/^}/p' TMessagesProj/jni/colorado/colorado.cpp
-          echo "--- call site ---"
-          grep -n -A3 "check_signature()" TMessagesProj/jni/jni.c
+          echo "--- verify ---"
+          grep -c "return true;" TMessagesProj/jni/colorado/colorado.cpp
+          grep -n "kill_self" TMessagesProj/jni/colorado/colorado.cpp
 
       - name: Configure local.properties and secrets
         run: |
