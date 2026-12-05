@@ -349,6 +349,9 @@
     <string name="HideNewsFromNav">从底部导航隐藏</string>
     <string name="HideContactsFromNav">隐藏联系人标签</string>
     <string name="HideContactsFromNavAbout">从底部栏移除联系人入口，仍可左右滑动进入联系人页。</string>
+    <string name="HideSponsoredMessages">隐藏赞助消息</string>
+    <string name="HideProxySponsorChannel">隐藏代理赞助商频道</string>
+    <string name="HideSponsoredMessagesAbout">隐藏聊天与搜索结果中的赞助消息，以及使用代理时出现的赞助商频道。</string>
     <string name="HideNewsForYou">隐藏“为你推荐”</string>
     <!-- Accessibility -->
     <string name="AccessibilitySettings">无障碍设置</string>

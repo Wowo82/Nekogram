@@ -377,4 +377,7 @@
     <string name="BlockSelectedTextEmpty">沒有可封鎖的文字</string>
     <string name="HideContactsFromNav">隱藏聯絡人標籤</string>
     <string name="HideContactsFromNavAbout">從底部欄移除聯絡人入口，仍可左右滑動進入聯絡人頁。</string>
+    <string name="HideSponsoredMessages">隱藏贊助訊息</string>
+    <string name="HideProxySponsorChannel">隱藏代理贊助商頻道</string>
+    <string name="HideSponsoredMessagesAbout">隱藏聊天與搜尋結果中的贊助訊息，以及使用代理時出現的贊助商頻道。</string>
 </resources>

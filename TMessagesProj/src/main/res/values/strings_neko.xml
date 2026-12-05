@@ -406,4 +406,7 @@
     <string name="BlockSelectedTextEmpty">Nothing to block</string>
     <string name="HideContactsFromNav">Hide Contacts tab</string>
     <string name="HideContactsFromNavAbout">Removes the Contacts entry from the bottom bar. The page can still be reached by swiping.</string>
+    <string name="HideSponsoredMessages">Hide sponsored messages</string>
+    <string name="HideProxySponsorChannel">Hide proxy sponsor channel</string>
+    <string name="HideSponsoredMessagesAbout">Sponsored messages in chats, search results and the sponsor channel shown for proxies will be hidden.</string>
 </resources>

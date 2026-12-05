@@ -102,6 +102,8 @@ public class NekoConfig {
     public static boolean hideChannelBottomButtons = false;
     public static boolean hideContactsFromNav = false;
     public static boolean hideKeyboardOnChatScroll = false;
+    public static boolean hideProxySponsorChannel = false;
+    public static boolean hideSponsoredMessages = false;
     public static boolean hideNewsForYou = true;
     public static boolean hideNewsFromNav = false;
     public static boolean hideStories = false;
@@ -225,6 +227,8 @@ public class NekoConfig {
             hideChannelBottomButtons = preferences.getBoolean("hideChannelBottomButtons", false);
             hideContactsFromNav = preferences.getBoolean("hideContactsFromNav", false);
             hideKeyboardOnChatScroll = preferences.getBoolean("hideKeyboardOnChatScroll", false);
+            hideProxySponsorChannel = preferences.getBoolean("hideProxySponsorChannel", false);
+            hideSponsoredMessages = preferences.getBoolean("hideSponsoredMessages", false);
             hideNewsForYou = preferences.getBoolean("hideNewsForYou", true);
             hideNewsFromNav = preferences.getBoolean("hideNewsFromNav", false);
             hideStories = preferences.getBoolean("hideStories", false);
@@ -392,6 +396,12 @@ public class NekoConfig {
         }
         if (preferences.contains("hideKeyboardOnChatScroll")) {
             object.addProperty("hideKeyboardOnChatScroll", preferences.getBoolean("hideKeyboardOnChatScroll", false));
+        }
+        if (preferences.contains("hideProxySponsorChannel")) {
+            object.addProperty("hideProxySponsorChannel", preferences.getBoolean("hideProxySponsorChannel", false));
+        }
+        if (preferences.contains("hideSponsoredMessages")) {
+            object.addProperty("hideSponsoredMessages", preferences.getBoolean("hideSponsoredMessages", false));
         }
         if (preferences.contains("hideNewsForYou")) {
             object.addProperty("hideNewsForYou", preferences.getBoolean("hideNewsForYou", true));
@@ -670,6 +680,12 @@ public class NekoConfig {
         }
         if (object.has("hideKeyboardOnChatScroll")) {
             editor.putBoolean("hideKeyboardOnChatScroll", object.get("hideKeyboardOnChatScroll").getAsBoolean());
+        }
+        if (object.has("hideProxySponsorChannel")) {
+            editor.putBoolean("hideProxySponsorChannel", object.get("hideProxySponsorChannel").getAsBoolean());
+        }
+        if (object.has("hideSponsoredMessages")) {
+            editor.putBoolean("hideSponsoredMessages", object.get("hideSponsoredMessages").getAsBoolean());
         }
         if (object.has("hideNewsForYou")) {
             editor.putBoolean("hideNewsForYou", object.get("hideNewsForYou").getAsBoolean());
@@ -1020,6 +1036,23 @@ public class NekoConfig {
     public static void toggleHideContactsFromNav() {
         hideContactsFromNav = !hideContactsFromNav;
         preferences.edit().putBoolean("hideContactsFromNav", hideContactsFromNav).apply();
+    }
+
+    public static void toggleHideProxySponsorChannel() {
+        hideProxySponsorChannel = !hideProxySponsorChannel;
+        preferences.edit().putBoolean("hideProxySponsorChannel", hideProxySponsorChannel).apply();
+        if (hideProxySponsorChannel) {
+            org.telegram.messenger.MessagesController.getInstance(
+                    org.telegram.messenger.UserConfig.selectedAccount).hideProxySponsorDialog();
+        }
+    }
+
+    public static void toggleHideSponsoredMessages() {
+        hideSponsoredMessages = !hideSponsoredMessages;
+        preferences.edit().putBoolean("hideSponsoredMessages", hideSponsoredMessages).apply();
+        org.telegram.messenger.AndroidUtilities.runOnUIThread(() ->
+                org.telegram.messenger.NotificationCenter.getGlobalInstance().postNotificationName(
+                        org.telegram.messenger.NotificationCenter.dialogsNeedReload));
     }
 
     public static void toggleHideStories() {

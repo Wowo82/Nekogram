@@ -8965,7 +8965,13 @@ public class MessagesController extends BaseController implements NotificationCe
             } else if (response instanceof TLRPC.TL_help_promoData) {
                 TLRPC.TL_help_promoData res = (TLRPC.TL_help_promoData) response;
 
-                long did;
+                long did = 0;
+                if (res.proxy && NekoConfig.hideProxySponsorChannel) {
+                    // 隐藏代理赞助商频道：不写入 promoDialog，1 小时后再检查
+                    nextPromoInfoCheckTime = getConnectionsManager().getCurrentTime() + 60 * 60;
+                    noDialog = true;
+                    getGlobalMainSettings().edit().putInt("nextPromoInfoCheckTime", nextPromoInfoCheckTime).apply();
+                } else {
                 if (res.peer == null) {
                     did = 0;
                 } else if (res.peer.user_id != 0) {
@@ -9021,6 +9027,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 editor.putInt("nextPromoInfoCheckTime", nextPromoInfoCheckTime);
                 editor.commit();
+                }
 
                 AndroidUtilities.runOnUIThread(() -> applyServerSuggestions(res.pending_suggestions, res.dismissed_suggestions, res.custom_pending_suggestion));
                 if (!noDialog) {
@@ -9243,6 +9250,17 @@ public class MessagesController extends BaseController implements NotificationCe
         promoDialog = null;
         sortDialogs(null);
         getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+    }
+
+    /** 关闭「隐藏代理赞助商频道」之外的场景：立即把赞助频道从会话列表移除。 */
+    public void hideProxySponsorDialog() {
+        removePromoDialog();
+        if (promoDialogId != 0) {
+            dialogs_dict.remove(promoDialogId);
+            promoDialogId = 0;
+            getGlobalMainSettings().edit().putLong("proxy_dialog", 0).apply();
+        }
+        promoDialog = null;
     }
 
     public boolean isPromoDialog(long did, boolean checkLeft) {
