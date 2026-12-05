@@ -389,4 +389,10 @@
     <string name="FilterRulesDisabled">disabled</string>
     <string name="FilterRulesSenderIdInvalid">Invalid sender id</string>
     <string name="FilterRulesViaBotInvalid">Invalid bot id (use * for any)</string>
+    <string name="CustomApi">Custom API</string>
+    <string name="CustomApiDesc">Log in with your own api_id / api_hash from my.telegram.org. Leave both empty to use the built-in credentials. Changes take effect after restarting the app.</string>
+    <string name="CustomApiId">API ID</string>
+    <string name="CustomApiHash">API HASH</string>
+    <string name="CustomApiInvalid">Fill in both API ID and API HASH, or leave both empty</string>
+    <string name="CustomApiSaved">Saved. Restart the app to apply.</string>
 </resources>

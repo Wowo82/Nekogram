@@ -39,6 +39,7 @@ import org.json.JSONObject;
 import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.messenger.voip.VideoCapturerDevice;
 import org.telegram.tgnet.ConnectionsManager;
+import tw.nekomimi.nekogram.NekoConfig;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.ForegroundDetector;
@@ -347,6 +348,12 @@ public class ApplicationLoader extends Application {
         }
         if (applicationContext == null) {
             applicationContext = getApplicationContext();
+        }
+
+        // custom API: override build-time credentials with user-provided ones
+        if (NekoConfig.hasCustomApi()) {
+            BuildVars.APP_ID = NekoConfig.getCustomAppId();
+            BuildVars.APP_HASH = NekoConfig.getCustomAppHash();
         }
 
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);

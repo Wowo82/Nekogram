@@ -143,6 +143,8 @@ public class NekoConfig {
     public static boolean voiceEnhancements = false;
 
     public static String filterRules = "[]";
+    public static int customAppId = 0;
+    public static String customAppHash = "";
     public static String messageFilter = "";
     public static String cfAccountID = "";
     public static String cfApiToken = "";
@@ -251,6 +253,8 @@ public class NekoConfig {
             useSystemEmoji = preferences.getBoolean("useSystemEmoji", false);
             voiceEnhancements = preferences.getBoolean("voiceEnhancements", false);
             filterRules = preferences.getString("filterRules", "[]");
+            customAppId = preferences.getInt("customAppId", 0);
+            customAppHash = preferences.getString("customAppHash", "");
             messageFilter = preferences.getString("messageFilter1", "");
             cfAccountID = preferences.getString("cfAccountID", "");
             cfApiToken = preferences.getString("cfApiToken", "");
@@ -991,6 +995,24 @@ public class NekoConfig {
     public static void setFilterRules(String value) {
         filterRules = value;
         preferences.edit().putString("filterRules", value).apply();
+    }
+
+    public static int getCustomAppId() {
+        return customAppId;
+    }
+
+    public static String getCustomAppHash() {
+        return customAppHash;
+    }
+
+    public static boolean hasCustomApi() {
+        return customAppId != 0 && customAppHash != null && !customAppHash.isEmpty();
+    }
+
+    public static void setCustomApi(int id, String hash) {
+        customAppId = id;
+        customAppHash = hash == null ? "" : hash;
+        preferences.edit().putInt("customAppId", customAppId).putString("customAppHash", customAppHash).apply();
     }
 
     public static String getMessageFilter() {

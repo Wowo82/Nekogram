@@ -79,7 +79,7 @@ class FilterRulesActivity : BaseFragment() {
         menu.addItem(2, R.drawable.ic_ab_other).setOnClickListener { showImportExportMenu() }
 
         val container = FrameLayout(context)
-        container.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider))
+        container.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray, resourceProvider))
 
         val lv = RecyclerListView(context)
         lv.layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
@@ -151,7 +151,7 @@ class FilterRulesActivity : BaseFragment() {
         }
         labels.add(deleteLabel)
         actions.add {
-            AlertDialog.Builder(context, resourcesProvider).apply {
+            AlertDialog.Builder(context, resourceProvider).apply {
                 setTitle(LocaleController.getString(R.string.FilterRulesDeleteTitle))
                 setMessage(LocaleController.getString(R.string.FilterRulesDeleteConfirm))
                 setPositiveButton(deleteLabel) { _, _ ->
@@ -162,7 +162,7 @@ class FilterRulesActivity : BaseFragment() {
                 setNegativeButton(LocaleController.getString(R.string.Cancel), null)
             }.show()
         }
-        AlertDialog.Builder(context, resourcesProvider)
+        AlertDialog.Builder(context, resourceProvider)
             .setItems(labels.toTypedArray()) { _, which -> actions[which].invoke() }
             .show()
         return true
@@ -172,7 +172,7 @@ class FilterRulesActivity : BaseFragment() {
         val context = parentActivity ?: return
         val exportLabel = LocaleController.getString(R.string.FilterRulesExport)
         val importLabel = LocaleController.getString(R.string.FilterRulesImport)
-        AlertDialog.Builder(context, resourcesProvider)
+        AlertDialog.Builder(context, resourceProvider)
             .setItems(arrayOf<CharSequence>(exportLabel, importLabel)) { _, which ->
                 if (which == 0) exportRules() else showImportDialog()
             }.show()
@@ -197,21 +197,21 @@ class FilterRulesActivity : BaseFragment() {
         val edit = EditTextBoldCursor(context).apply {
             background = null
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
-            setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider))
-            setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider))
-            setHintColor(Theme.getColor(Theme.key_dialogTextHint, resourcesProvider))
+            setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider))
+            setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider))
+            setHintColor(Theme.getColor(Theme.key_dialogTextHint, resourceProvider))
             setHintText(LocaleController.getString(R.string.FilterRulesImportHint))
             setLineColors(
-                Theme.getColor(Theme.key_windowBackgroundWhiteInputField, resourcesProvider),
-                Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, resourcesProvider),
-                Theme.getColor(Theme.key_text_RedRegular, resourcesProvider),
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputField, resourceProvider),
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, resourceProvider),
+                Theme.getColor(Theme.key_text_RedRegular, resourceProvider),
             )
             maxLines = 12
             setHorizontallyScrolling(false)
         }
         container.addView(edit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
 
-        AlertDialog.Builder(context, resourcesProvider)
+        AlertDialog.Builder(context, resourceProvider)
             .setTitle(LocaleController.getString(R.string.FilterRulesImport))
             .setView(container)
             .setPositiveButton(LocaleController.getString(R.string.Save)) { _, _ ->
@@ -248,7 +248,7 @@ class FilterRulesActivity : BaseFragment() {
             container.addView(TextView(context).apply {
                 setText(text)
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
-                setTextColor(Theme.getColor(Theme.key_dialogTextGray2, resourcesProvider))
+                setTextColor(Theme.getColor(Theme.key_dialogTextGray2, resourceProvider))
                 setPadding(0, AndroidUtilities.dp(12f), 0, AndroidUtilities.dp(4f))
             })
         }
@@ -266,12 +266,12 @@ class FilterRulesActivity : BaseFragment() {
                 id = type + 1000
                 text = label
                 isChecked = (editing?.matchType ?: MessageFilterRules.MATCH_CONTAINS) == type
-                setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider))
+                setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider))
                 buttonTintList = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(
-                        Theme.getColor(Theme.key_dialogRadioBackgroundChecked, resourcesProvider),
-                        Theme.getColor(Theme.key_dialogRadioBackground, resourcesProvider),
+                        Theme.getColor(Theme.key_dialogRadioBackgroundChecked, resourceProvider),
+                        Theme.getColor(Theme.key_dialogRadioBackground, resourceProvider),
                     ),
                 )
             })
@@ -282,15 +282,15 @@ class FilterRulesActivity : BaseFragment() {
         val valueEdit = EditTextBoldCursor(context).apply {
             background = null
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
-            setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider))
-            setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider))
-            setHintColor(Theme.getColor(Theme.key_dialogTextHint, resourcesProvider))
+            setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider))
+            setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider))
+            setHintColor(Theme.getColor(Theme.key_dialogTextHint, resourceProvider))
             setCursorSize(AndroidUtilities.dp(20f))
             setCursorWidth(1.5f)
             setLineColors(
-                Theme.getColor(Theme.key_windowBackgroundWhiteInputField, resourcesProvider),
-                Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, resourcesProvider),
-                Theme.getColor(Theme.key_text_RedRegular, resourcesProvider),
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputField, resourceProvider),
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, resourceProvider),
+                Theme.getColor(Theme.key_text_RedRegular, resourceProvider),
             )
             setText(editing?.matchValue ?: "")
             setHintText(LocaleController.getString(R.string.FilterRulesMatchValueHint))
@@ -300,12 +300,12 @@ class FilterRulesActivity : BaseFragment() {
         val caseInsensitiveBox = CheckBox(context).apply {
             text = LocaleController.getString(R.string.FilterRulesCaseInsensitive)
             isChecked = editing?.caseInsensitive ?: false
-            setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider))
+            setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider))
             buttonTintList = ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                 intArrayOf(
-                    Theme.getColor(Theme.key_dialogCheckboxSquareBackground, resourcesProvider),
-                    Theme.getColor(Theme.key_dialogCheckboxSquareUnchecked, resourcesProvider),
+                    Theme.getColor(Theme.key_dialogCheckboxSquareBackground, resourceProvider),
+                    Theme.getColor(Theme.key_dialogCheckboxSquareUnchecked, resourceProvider),
                 ),
             )
         }
@@ -323,19 +323,19 @@ class FilterRulesActivity : BaseFragment() {
                 id = act + 2000
                 text = label
                 isChecked = (editing?.action ?: MessageFilterRules.ACTION_HIDE) == act
-                setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider))
+                setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider))
                 buttonTintList = ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(
-                        Theme.getColor(Theme.key_dialogRadioBackgroundChecked, resourcesProvider),
-                        Theme.getColor(Theme.key_dialogRadioBackground, resourcesProvider),
+                        Theme.getColor(Theme.key_dialogRadioBackgroundChecked, resourceProvider),
+                        Theme.getColor(Theme.key_dialogRadioBackground, resourceProvider),
                     ),
                 )
             })
         }
         container.addView(actionGroup)
 
-        AlertDialog.Builder(context, resourcesProvider).apply {
+        AlertDialog.Builder(context, resourceProvider).apply {
             setTitle(
                 if (editing == null)
                     LocaleController.getString(R.string.FilterRulesAdd)

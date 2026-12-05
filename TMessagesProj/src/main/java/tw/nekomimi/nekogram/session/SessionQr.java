@@ -52,7 +52,7 @@ public class SessionQr {
         if (authKey == null || authKey.length != 256) {
             throw new IllegalStateException("Failed to export auth key");
         }
-        var apiId = BuildConfig.API_ID;
+        var apiId = org.telegram.messenger.BuildVars.APP_ID;
         var testMode = ConnectionsManager.getInstance(currentAccount).isTestBackend();
         var userId = userConfig.clientUserId;
 
