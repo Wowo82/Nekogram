@@ -106,6 +106,30 @@ jobs:
           grep -n 'include "' TMessagesProj_App/build.gradle | head -5
           grep -n 'abiFilters' TMessagesProj/build.gradle | head -5
 
+      - name: Disable APK signature pinning
+        run: |
+          python3 - <<'PYEOF'
+          import re, sys
+          p = 'TMessagesProj/jni/colorado/colorado.cpp'
+          s = open(p).read()
+          patched, n = re.subn(
+              r'bool check_signature\(\) \{.*?\n\}\n',
+              'bool check_signature() {\n'
+              '    // custom keystore build: original DER/CRC32 pinning cannot match,\n'
+              '    // and the original body calls kill_self() before returning.\n'
+              '    return true;\n'
+              '}\n',
+              s, count=1, flags=re.S)
+          if n != 1:
+              print('ERROR: check_signature not found', file=sys.stderr); sys.exit(1)
+          open(p, 'w').write(patched)
+          print('patched check_signature ->', n)
+          PYEOF
+          echo "--- result ---"
+          sed -n '/bool check_signature/,/^}/p' TMessagesProj/jni/colorado/colorado.cpp
+          echo "--- call site ---"
+          grep -n -A3 "check_signature()" TMessagesProj/jni/jni.c
+
       - name: Configure local.properties and secrets
         run: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
