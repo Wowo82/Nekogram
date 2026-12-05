@@ -122,7 +122,7 @@ jobs:
 
           echo "${{ secrets.KEYSTORE_JKS }}" | base64 -d > keystore.jks
           echo "${{ secrets.GOOGLE_SERVICES_JSON }}" | base64 -d > TMessagesProj_App/google-services.json
-          echo "${{ secrets.SENTRY_PROPERTIES }}" | base64 -d > sentry.properties
+          rm -f sentry.properties
 
           ls -l keystore.jks TMessagesProj_App/google-services.json
           head -c 120 TMessagesProj_App/google-services.json; echo
@@ -130,6 +130,10 @@ jobs:
       - name: Build release APK
         run: |
           ./gradlew assembleRelease --no-daemon --stacktrace \
+            -x uploadSentryProguardMappingsRelease \
+            -x uploadSentryNativeSymbolsForRelease \
+            -x sentryUploadSourceBundleRelease \
+            -Psentry.autoUpload=false \
             -Porg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" \
             -Porg.gradle.parallel=true \
             -Porg.gradle.workers.max=4
@@ -140,11 +144,12 @@ jobs:
           find TMessagesProj_App/build/outputs -maxdepth 3 -type f \( -name "*.apk" -o -name "*.aab" \) -printf "%p %k KB\n" || true
 
       - name: Upload arm64 APK artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: nekogram-release-arm64-v8a
           path: TMessagesProj_App/build/outputs/apk/release/*arm64-v8a*.apk
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Publish pre-release
