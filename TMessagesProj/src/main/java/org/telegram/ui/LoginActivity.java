@@ -28,6 +28,8 @@ import android.app.Dialog;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -225,6 +227,7 @@ import tw.nekomimi.nekogram.BackButtonMenuRecent;
 import tw.nekomimi.nekogram.EditTextAutoFill;
 import tw.nekomimi.nekogram.QrView;
 import tw.nekomimi.nekogram.helpers.PasscodeHelper;
+import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.helpers.PopupHelper;
 import tw.nekomimi.nekogram.passkey.LoginQrScanner;
 
@@ -792,6 +795,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         moreButtonView.addSubItem(0, R.drawable.outline_shield_plain_24, getString(R.string.ProxySettings));
         moreButtonView.addSubItem(1, R.drawable.msg_qrcode, getString(R.string.QRLoginTitle));
         moreButtonView.addSubItem(2, R.drawable.profile_qr_scan_24, getString(R.string.ScanQrCode));
+        moreButtonView.addSubItem(3, R.drawable.msg_settings, getString(R.string.CustomApi));
         moreButtonView.setDelegate(id -> {
             if (id == 0) {
                 presentFragment(new ProxyListActivity());
@@ -827,6 +831,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         BulletinFactory.of(slideViewsContainer, null).showForError(err);
                     }
                 });
+            } else if (id == 3) {
+                showCustomApiAlert();
             }
         });
         moreButtonView.setSubMenuOpenSide(1);
@@ -1437,6 +1443,99 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 floatingButton.setButtonVisible(show, animated);
             }
         }
+    }
+
+    private EditTextBoldCursor makeCustomApiInput(Context context, String hint, String value, boolean numeric) {
+        EditTextBoldCursor edit = new EditTextBoldCursor(context);
+        edit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+        edit.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        edit.setHintText(hint);
+        edit.setHintColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
+        edit.setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        edit.setCursorSize(AndroidUtilities.dp(20));
+        edit.setCursorWidth(1.5f);
+        edit.setBackground(null);
+        edit.setLineColors(
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputField, getResourceProvider()),
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, getResourceProvider()),
+                Theme.getColor(Theme.key_text_RedRegular, getResourceProvider()));
+        if (numeric) {
+            edit.setInputType(InputType.TYPE_CLASS_NUMBER);
+        }
+        edit.setText(value);
+        return edit;
+    }
+
+    private void showCustomApiAlert() {
+        final Context context = getParentActivity();
+        if (context == null) {
+            return;
+        }
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(4), AndroidUtilities.dp(24), 0);
+
+        TextView desc = new TextView(context);
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        desc.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, getResourceProvider()));
+        desc.setText(LocaleController.getString(R.string.CustomApiDesc));
+        container.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        EditTextBoldCursor idEdit = makeCustomApiInput(context,
+                LocaleController.getString(R.string.CustomApiId),
+                NekoConfig.getCustomAppId() == 0 ? "" : String.valueOf(NekoConfig.getCustomAppId()), true);
+        container.addView(idEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+
+        EditTextBoldCursor hashEdit = makeCustomApiInput(context,
+                LocaleController.getString(R.string.CustomApiHash),
+                NekoConfig.getCustomAppHash() == null ? "" : NekoConfig.getCustomAppHash(), false);
+        container.addView(hashEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle(LocaleController.getString(R.string.CustomApi))
+                .setView(container)
+                .setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
+                    int newId = 0;
+                    try {
+                        newId = Integer.parseInt(idEdit.getText().toString().trim());
+                    } catch (Exception ignore) {
+                    }
+                    String newHash = hashEdit.getText().toString().trim();
+                    if ((newId == 0) != newHash.isEmpty()) {
+                        BulletinFactory.of(slideViewsContainer, getResourceProvider())
+                                .createErrorBulletin(LocaleController.getString(R.string.CustomApiInvalid)).show();
+                        return;
+                    }
+                    NekoConfig.setCustomApi(newId, newHash);
+                    showRestartAppAlert(context);
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .show();
+    }
+
+    private void showRestartAppAlert(Context context) {
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle(LocaleController.getString(R.string.CustomApi))
+                .setMessage(LocaleController.getString(R.string.CustomApiRestart))
+                .setPositiveButton(LocaleController.getString(R.string.CustomApiRestartNow), (dialog, which) -> {
+                    try {
+                        Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+                        if (intent != null) {
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent,
+                                    PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                            AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                            if (alarmManager != null) {
+                                alarmManager.set(AlarmManager.RTC, System.currentTimeMillis() + 300, pendingIntent);
+                            }
+                        }
+                    } catch (Exception ignore) {
+                    }
+                    android.os.Process.killProcess(android.os.Process.myPid());
+                    System.exit(0);
+                })
+                .setNegativeButton(LocaleController.getString(R.string.CustomApiRestartLater), null)
+                .show();
     }
 
     private void onDoneButtonPressed() {

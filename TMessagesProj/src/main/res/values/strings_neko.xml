@@ -395,4 +395,7 @@
     <string name="CustomApiHash">API HASH</string>
     <string name="CustomApiInvalid">Fill in both API ID and API HASH, or leave both empty</string>
     <string name="CustomApiSaved">Saved. Restart the app to apply.</string>
+    <string name="CustomApiRestart">API credentials saved. The app must restart for them to take effect.</string>
+    <string name="CustomApiRestartNow">Restart now</string>
+    <string name="CustomApiRestartLater">Later</string>
 </resources>
