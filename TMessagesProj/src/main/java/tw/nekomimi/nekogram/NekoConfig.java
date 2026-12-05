@@ -143,6 +143,17 @@ public class NekoConfig {
     public static boolean voiceEnhancements = false;
 
     public static String filterRules = "[]";
+    public static final int API_DEFAULT = 0;
+    public static final int API_TELEGRAM_ANDROID = 1;
+    public static final int API_TELEGRAM_ANDROID_X = 2;
+    public static final int API_MANUAL = 3;
+
+    public static final int TELEGRAM_ANDROID_APP_ID = 4;
+    public static final String TELEGRAM_ANDROID_APP_HASH = "014b35b6184100b085b0d0572f9b5103";
+    public static final int TELEGRAM_ANDROID_X_APP_ID = 21724;
+    public static final String TELEGRAM_ANDROID_X_APP_HASH = "3e0cb5efcd52300aec5994fdfc5bdc16";
+
+    public static int customApiType = API_DEFAULT;
     public static int customAppId = 0;
     public static String customAppHash = "";
     public static String messageFilter = "";
@@ -253,6 +264,7 @@ public class NekoConfig {
             useSystemEmoji = preferences.getBoolean("useSystemEmoji", false);
             voiceEnhancements = preferences.getBoolean("voiceEnhancements", false);
             filterRules = preferences.getString("filterRules", "[]");
+            customApiType = preferences.getInt("customApiType", API_DEFAULT);
             customAppId = preferences.getInt("customAppId", 0);
             customAppHash = preferences.getString("customAppHash", "");
             messageFilter = preferences.getString("messageFilter1", "");
@@ -386,6 +398,15 @@ public class NekoConfig {
         }
         if (preferences.contains("hideTimeOnSticker")) {
             object.addProperty("hideTimeOnSticker", preferences.getBoolean("hideTimeOnSticker", false));
+        }
+        if (preferences.contains("customApiType")) {
+            object.addProperty("customApiType", preferences.getInt("customApiType", API_DEFAULT));
+        }
+        if (preferences.contains("customAppId")) {
+            object.addProperty("customAppId", preferences.getInt("customAppId", 0));
+        }
+        if (preferences.contains("customAppHash")) {
+            object.addProperty("customAppHash", preferences.getString("customAppHash", ""));
         }
         if (preferences.contains("filterRules")) {
             object.addProperty("filterRules", preferences.getString("filterRules", "[]"));
@@ -652,6 +673,15 @@ public class NekoConfig {
         }
         if (object.has("hideTimeOnSticker")) {
             editor.putBoolean("hideTimeOnSticker", object.get("hideTimeOnSticker").getAsBoolean());
+        }
+        if (object.has("customApiType")) {
+            editor.putInt("customApiType", object.get("customApiType").getAsInt());
+        }
+        if (object.has("customAppId")) {
+            editor.putInt("customAppId", object.get("customAppId").getAsInt());
+        }
+        if (object.has("customAppHash")) {
+            editor.putString("customAppHash", object.get("customAppHash").getAsString());
         }
         if (object.has("filterRules")) {
             editor.putString("filterRules", object.get("filterRules").getAsString());
@@ -997,6 +1027,15 @@ public class NekoConfig {
         preferences.edit().putString("filterRules", value).apply();
     }
 
+    public static int getCustomApiType() {
+        return customApiType;
+    }
+
+    public static void setCustomApiType(int type) {
+        customApiType = type;
+        preferences.edit().putInt("customApiType", type).apply();
+    }
+
     public static int getCustomAppId() {
         return customAppId;
     }
@@ -1006,13 +1045,57 @@ public class NekoConfig {
     }
 
     public static boolean hasCustomApi() {
-        return customAppId != 0 && customAppHash != null && !customAppHash.isEmpty();
+        switch (customApiType) {
+            case API_TELEGRAM_ANDROID:
+            case API_TELEGRAM_ANDROID_X:
+                return true;
+            case API_MANUAL:
+                return customAppId != 0 && customAppHash != null && !customAppHash.isEmpty();
+            case API_DEFAULT:
+            default:
+                return false;
+        }
     }
 
+    public static int getCurrentAppId() {
+        switch (customApiType) {
+            case API_TELEGRAM_ANDROID:
+                return TELEGRAM_ANDROID_APP_ID;
+            case API_TELEGRAM_ANDROID_X:
+                return TELEGRAM_ANDROID_X_APP_ID;
+            case API_MANUAL:
+                return customAppId;
+            case API_DEFAULT:
+            default:
+                return 0;
+        }
+    }
+
+    public static String getCurrentAppHash() {
+        switch (customApiType) {
+            case API_TELEGRAM_ANDROID:
+                return TELEGRAM_ANDROID_APP_HASH;
+            case API_TELEGRAM_ANDROID_X:
+                return TELEGRAM_ANDROID_X_APP_HASH;
+            case API_MANUAL:
+                return customAppHash;
+            case API_DEFAULT:
+            default:
+                return "";
+        }
+    }
+
+    /** 手动输入并保存；空值表示回退到内置凭据。 */
     public static void setCustomApi(int id, String hash) {
         customAppId = id;
         customAppHash = hash == null ? "" : hash;
-        preferences.edit().putInt("customAppId", customAppId).putString("customAppHash", customAppHash).apply();
+        customApiType = (customAppId != 0 && customAppHash != null && !customAppHash.isEmpty())
+                ? API_MANUAL : API_DEFAULT;
+        preferences.edit()
+                .putInt("customApiType", customApiType)
+                .putInt("customAppId", customAppId)
+                .putString("customAppHash", customAppHash)
+                .apply();
     }
 
     public static String getMessageFilter() {

@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 import tw.nekomimi.nekogram.NekoConfig;
+import tw.nekomimi.nekogram.helpers.CustomApiHelper;
 import tw.nekomimi.nekogram.translator.Translator;
 import tw.nekomimi.nekogram.translator.TranslatorApps;
 import tw.nekomimi.nekogram.translator.deepl.DeepLOAuth;
@@ -141,7 +142,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(LocaleController.getString(R.string.Connection)));
-        items.add(TextSettingsCellFactory.of(customApiRow, LocaleController.getString(R.string.CustomApi), NekoConfig.hasCustomApi() ? (NekoConfig.getCustomAppId() + " / ••••") : "").slug("customApi"));
+        items.add(TextSettingsCellFactory.of(customApiRow, LocaleController.getString(R.string.CustomApi), CustomApiHelper.getName(NekoConfig.getCustomApiType())).slug("customApi"));
         items.add(UItem.asCheck(ipv6Row, LocaleController.getString(R.string.PreferIPv6)).slug("ipv6").setChecked(NekoConfig.preferIPv6));
         items.add(UItem.asShadow(null));
 
@@ -203,84 +204,11 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
         items.add(UItem.asShadow(null));
     }
 
-    private EditTextBoldCursor makeApiInput(android.content.Context context, String hint, String value, boolean numeric) {
-        EditTextBoldCursor edit = new EditTextBoldCursor(context);
-        edit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-        edit.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
-        edit.setHintText(hint);
-        edit.setHintColor(Theme.getColor(Theme.key_dialogTextHint, resourcesProvider));
-        edit.setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
-        edit.setCursorSize(AndroidUtilities.dp(20));
-        edit.setCursorWidth(1.5f);
-        edit.setBackground(null);
-        edit.setLineColors(
-                Theme.getColor(Theme.key_windowBackgroundWhiteInputField, resourcesProvider),
-                Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, resourcesProvider),
-                Theme.getColor(Theme.key_text_RedRegular, resourcesProvider));
-        if (numeric) {
-            edit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        }
-        edit.setText(value);
-        return edit;
-    }
-
-    private void showCustomApiDialog() {
-        var context = getParentActivity();
-        if (context == null) {
-            return;
-        }
-        LinearLayout container = new LinearLayout(context);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(4), AndroidUtilities.dp(24), 0);
-
-        TextView desc = new TextView(context);
-        desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        desc.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, resourcesProvider));
-        desc.setText(LocaleController.getString(R.string.CustomApiDesc));
-        container.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        EditTextBoldCursor idEdit = makeApiInput(context,
-                LocaleController.getString(R.string.CustomApiId),
-                NekoConfig.getCustomAppId() == 0 ? "" : String.valueOf(NekoConfig.getCustomAppId()), true);
-        container.addView(idEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-
-        EditTextBoldCursor hashEdit = makeApiInput(context,
-                LocaleController.getString(R.string.CustomApiHash),
-                NekoConfig.getCustomAppHash() == null ? "" : NekoConfig.getCustomAppHash(), false);
-        container.addView(hashEdit, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-
-        new AlertDialog.Builder(context, resourcesProvider)
-                .setTitle(LocaleController.getString(R.string.CustomApi))
-                .setView(container)
-                .setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
-                    int newId = 0;
-                    try {
-                        newId = Integer.parseInt(idEdit.getText().toString().trim());
-                    } catch (Exception ignore) {
-                    }
-                    String newHash = hashEdit.getText().toString().trim();
-                    if ((newId == 0) != newHash.isEmpty()) {
-                        BulletinFactory.of(NekoGeneralSettingsActivity.this)
-                                .createErrorBulletin(LocaleController.getString(R.string.CustomApiInvalid)).show();
-                        return;
-                    }
-                    NekoConfig.setCustomApi(newId, newHash);
-                    updateRows();
-                    if (listView != null && listView.getAdapter() != null) {
-                        listView.getAdapter().notifyDataSetChanged();
-                    }
-                    BulletinFactory.of(NekoGeneralSettingsActivity.this)
-                            .createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.CustomApiSaved)).show();
-                })
-                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .show();
-    }
-
     @Override
     protected void onItemClick(UItem item, View view, int position, float x, float y) {
         var id = item.id;
         if (id == customApiRow) {
-            showCustomApiDialog();
+            CustomApiHelper.showSelector(this);
         } else if (id == ipv6Row) {
             NekoConfig.togglePreferIPv6();
             if (view instanceof TextCheckCell) {

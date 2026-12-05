@@ -398,4 +398,6 @@
     <string name="CustomApiRestart">API credentials saved. The app must restart for them to take effect.</string>
     <string name="CustomApiRestartNow">Restart now</string>
     <string name="CustomApiRestartLater">Later</string>
+    <string name="CustomApiNone">Do not use custom API</string>
+    <string name="CustomApiManual">Manual input</string>
 </resources>

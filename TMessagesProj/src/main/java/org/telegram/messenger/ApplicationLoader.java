@@ -352,8 +352,8 @@ public class ApplicationLoader extends Application {
 
         // custom API: override build-time credentials with user-provided ones
         if (NekoConfig.hasCustomApi()) {
-            BuildVars.APP_ID = NekoConfig.getCustomAppId();
-            BuildVars.APP_HASH = NekoConfig.getCustomAppHash();
+            BuildVars.APP_ID = NekoConfig.getCurrentAppId();
+            BuildVars.APP_HASH = NekoConfig.getCurrentAppHash();
         }
 
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
