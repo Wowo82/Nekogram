@@ -3101,6 +3101,7 @@ public class ChatActivity extends BaseFragment implements
             .add(NotificationCenter.didLoadSendAsPeers)
             .add(NotificationCenter.closeChatActivity)
             .add(NotificationCenter.messagesDeleted)
+            .add(NotificationCenter.messageFilterRulesChanged)
             .add(NotificationCenter.historyCleared)
             .add(NotificationCenter.messageReceivedByServer)
             .add(NotificationCenter.messageReceivedByAck)
@@ -22259,7 +22260,9 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void didReceivedNotification(int id, int account, final Object... args) {
-        if (id == NotificationCenter.messagesDidLoad) {
+        if (id == NotificationCenter.messageFilterRulesChanged) {
+            onMessageFilterRulesChanged();
+        } else if (id == NotificationCenter.messagesDidLoad) {
             didReceivedNotification_messagesDidLoad(id, account, args);
         } else {
             didReceivedNotification2(id, account, args);
@@ -22269,6 +22272,25 @@ public class ChatActivity extends BaseFragment implements
             didReceivedNotification6(id, account, args);
             didReceivedNotification7(id, account, args);
         }
+    }
+
+    /**
+     * 过滤规则变化（含文本选择菜单里的「屏蔽」）后，重算当前会话里已加载的消息并刷新列表。
+     */
+    private void onMessageFilterRulesChanged() {
+        if (messages == null) {
+            return;
+        }
+        for (int a = 0; a < messages.size(); a++) {
+            MessageObject messageObject = messages.get(a);
+            if (messageObject != null) {
+                messageObject.refreshFilterState();
+            }
+        }
+        if (chatAdapter != null) {
+            chatAdapter.notifyDataSetChanged();
+        }
+        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
     }
 
     private void didReceivedNotification_messagesDidLoad(int id, int account, final Object... args) {

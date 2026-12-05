@@ -2111,36 +2111,13 @@ public class MessageObject {
         updateMessageText(users, chats, sUsers, sChats);
 
         // ---- message filter rules (ported from Nnngram) ----
+        filterOriginalText = messageText;
+        filterOriginalCaption = caption;
+        filterOriginalRestricted = isRestrictedMessage;
+        filterOriginalGenerateLayout = generateLayout;
+        filterStateSaved = true;
         filterAction = -1;
-        int filterAct = getFilterAction();
-        if (filterAct == MessageFilterRules.ACTION_SPOILER && filterSpoilerEntity == null && !isRestrictedMessage) {
-            int filterLen = messageOwner.message != null ? messageOwner.message.length() : 0;
-            if (filterLen > 0 && messageOwner.entities != null) {
-                TLRPC.TL_messageEntitySpoiler filterSpoiler = new TLRPC.TL_messageEntitySpoiler();
-                filterSpoiler.offset = 0;
-                filterSpoiler.length = filterLen;
-                messageOwner.entities.add(filterSpoiler);
-                filterSpoilerEntity = filterSpoiler;
-            }
-            isSpoilersRevealed = false;
-            isMediaSpoilersRevealed = false;
-        } else if (filterAct != MessageFilterRules.ACTION_SPOILER && filterSpoilerEntity != null) {
-            if (messageOwner.entities != null) {
-                messageOwner.entities.remove(filterSpoilerEntity);
-            }
-            filterSpoilerEntity = null;
-        }
-        if (filterAct == MessageFilterRules.ACTION_COLLAPSE && !isRestrictedMessage) {
-            messageText = LocaleController.getString(R.string.filterActionCollapsePlaceholder);
-            caption = null;
-            isRestrictedMessage = true;
-            filterCollapsedApplied = true;
-        } else if (filterAct == MessageFilterRules.ACTION_HIDE) {
-            messageText = "";
-            caption = null;
-            isRestrictedMessage = true;
-            generateLayout = false;
-        }
+        applyFilterState();
         // ---- end message filter rules ----
 
         setType();
@@ -10571,6 +10548,12 @@ public class MessageObject {
     public TLRPC.MessageEntity filterSpoilerEntity = null;
     /** 标记 COLLAPSE 占位替换是否已应用. */
     public boolean filterCollapsedApplied = false;
+    /** 应用过滤前的原始文本, 规则变更后用于还原重算. */
+    private CharSequence filterOriginalText;
+    private CharSequence filterOriginalCaption;
+    private boolean filterOriginalRestricted;
+    private boolean filterOriginalGenerateLayout;
+    private boolean filterStateSaved;
 
     public boolean shouldBlockMessage() {
         if (messageBlocked == null) {
@@ -10635,6 +10618,63 @@ public class MessageObject {
         }
         filterAction = result;
         return result;
+    }
+
+    /**
+     * 按规则计算结果应用到消息字段。构造时和规则变更后都会走这里。
+     */
+    private void applyFilterState() {
+        int filterAct = getFilterAction();
+        if (filterAct == MessageFilterRules.ACTION_SPOILER && filterSpoilerEntity == null && !isRestrictedMessage) {
+            int filterLen = messageOwner.message != null ? messageOwner.message.length() : 0;
+            if (filterLen > 0 && messageOwner.entities != null) {
+                TLRPC.TL_messageEntitySpoiler filterSpoiler = new TLRPC.TL_messageEntitySpoiler();
+                filterSpoiler.offset = 0;
+                filterSpoiler.length = filterLen;
+                messageOwner.entities.add(filterSpoiler);
+                filterSpoilerEntity = filterSpoiler;
+            }
+            isSpoilersRevealed = false;
+            isMediaSpoilersRevealed = false;
+        } else if (filterAct != MessageFilterRules.ACTION_SPOILER && filterSpoilerEntity != null) {
+            if (messageOwner.entities != null) {
+                messageOwner.entities.remove(filterSpoilerEntity);
+            }
+            filterSpoilerEntity = null;
+        }
+        if (filterAct == MessageFilterRules.ACTION_COLLAPSE && !isRestrictedMessage) {
+            messageText = LocaleController.getString(R.string.filterActionCollapsePlaceholder);
+            caption = null;
+            isRestrictedMessage = true;
+            filterCollapsedApplied = true;
+        } else if (filterAct == MessageFilterRules.ACTION_HIDE) {
+            messageText = "";
+            caption = null;
+            isRestrictedMessage = true;
+            generateLayout = false;
+        }
+    }
+
+    /**
+     * 过滤规则变化后重新计算，供聊天界面即时刷新（选中文本→屏蔽）。
+     * 只处理「加严」方向：原本可见的消息可以被隐藏/折叠；
+     * 原本被隐藏的消息要恢复文本需重建消息对象，交给重新进入会话。
+     */
+    public void refreshFilterState() {
+        if (!filterStateSaved) {
+            return;
+        }
+        if (filterSpoilerEntity != null && messageOwner != null && messageOwner.entities != null) {
+            messageOwner.entities.remove(filterSpoilerEntity);
+        }
+        filterSpoilerEntity = null;
+        messageText = filterOriginalText;
+        caption = filterOriginalCaption;
+        isRestrictedMessage = filterOriginalRestricted;
+        generateLayout = filterOriginalGenerateLayout;
+        filterCollapsedApplied = false;
+        filterAction = -1;
+        applyFilterState();
     }
 
     public long getSavedDialogId() {

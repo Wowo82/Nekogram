@@ -66,6 +66,9 @@ import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ArticleViewer;
 import org.telegram.ui.Components.AnimatedEmojiSpan;
 import org.telegram.ui.Components.CornerPath;
+import android.widget.LinearLayout;
+import org.telegram.ui.ActionBar.AlertDialog;
+import tw.nekomimi.nekogram.helpers.MessageFilterRules;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.RestrictedLanguagesSelectActivity;
@@ -1581,6 +1584,48 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
     }
 
     private static final int TRANSLATE = 3;
+    private static final int FILTER_SELECTION = 7;
+    /**
+     * 文本选择菜单里的「屏蔽」：把选中的文本作为一条「包含」规则写入消息过滤器，
+     * 由 {@link MessageFilterRules#addContainsRule} 去重后持久化，
+     * 聊天界面收到 messageFilterRulesChanged 通知后会立即重算并刷新。
+     */
+    private void showSelectionFilterDialog(String text) {
+        final Context context = textSelectionOverlay != null
+                ? textSelectionOverlay.getContext()
+                : ApplicationLoader.applicationContext;
+        String value = text.length() > 200 ? text.substring(0, 200) : text;
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), 0);
+
+        TextView desc = new TextView(context);
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        desc.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, resourcesProvider));
+        desc.setText(LocaleController.getString(R.string.BlockSelectedTextDesc));
+        container.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView quoted = new TextView(context);
+        quoted.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        quoted.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+        quoted.setText("\u201c" + value + "\u201d");
+        quoted.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+        container.addView(quoted, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        new AlertDialog.Builder(context, resourcesProvider)
+                .setTitle(LocaleController.getString(R.string.BlockSelectedText))
+                .setView(container)
+                .setPositiveButton(LocaleController.getString(R.string.BlockSelectedTextConfirm), (dialog, which) -> {
+                    boolean added = MessageFilterRules.addContainsRule(value, MessageFilterRules.ACTION_HIDE) != null;
+                    android.widget.Toast.makeText(context,
+                            LocaleController.getString(added ? R.string.FilterRuleAdded : R.string.FilterRuleExists),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .show();
+    }
+
     private ActionMode.Callback createActionCallback() {
         final ActionMode.Callback callback = new ActionMode.Callback() {
             @Override
@@ -1592,6 +1637,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                 menu.add(Menu.NONE, android.R.id.paste, 4, android.R.string.paste);
                 menu.add(Menu.NONE, android.R.id.selectAll, 5, android.R.string.selectAll);
                 menu.add(Menu.NONE, android.R.id.shareText, 6, LocaleController.getString(R.string.ShareFile));
+                menu.add(Menu.NONE, FILTER_SELECTION, 7, LocaleController.getString(R.string.BlockSelectedText));
                 return true;
             }
 
@@ -1621,6 +1667,11 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                     } else {
                         selectAllItem.setVisible(true);
                     }
+                }
+                MenuItem filterItem = menu.findItem(FILTER_SELECTION);
+                if (filterItem != null) {
+                    CharSequence filterSelection = getSelectedText();
+                    filterItem.setVisible(canCopy() && filterSelection != null && filterSelection.length() > 0);
                 }
                 MenuItem cutItem = menu.findItem(android.R.id.cut);
                 if (cutItem != null) {
@@ -1715,6 +1766,14 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                     if (TextSelectionHelper.this.callback != null) {
                         TextSelectionHelper.this.callback.onTextTranslated();
                     }
+                } else if (itemId == FILTER_SELECTION) {
+                    CharSequence filterSelected = getSelectedText();
+                    hideActions();
+                    if (filterSelected != null && filterSelected.toString().trim().length() > 0) {
+                        showSelectionFilterDialog(filterSelected.toString().trim());
+                    }
+                    clear(true);
+                    return true;
                 } else if (itemId == R.id.menu_quote) {
                     quoteText();
                     hideActions();

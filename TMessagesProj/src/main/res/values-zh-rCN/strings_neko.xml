@@ -396,4 +396,9 @@
     <string name="CustomApiRestartLater">稍后</string>
     <string name="CustomApiNone">不使用自定义 API</string>
     <string name="CustomApiManual">手动输入</string>
+    <string name="BlockSelectedText">屏蔽选中文本</string>
+    <string name="BlockSelectedTextDesc">将添加一条过滤规则：消息包含该文本时自动隐藏。可在「过滤规则」中修改。</string>
+    <string name="BlockSelectedTextConfirm">屏蔽</string>
+    <string name="FilterRuleAdded">已添加到过滤规则</string>
+    <string name="FilterRuleExists">该文本已在过滤规则中</string>
 </resources>

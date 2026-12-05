@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.NotificationCenter
+import org.telegram.messenger.UserConfig
 import tw.nekomimi.nekogram.NekoConfig
 import java.util.UUID
 import java.util.regex.Pattern
@@ -109,9 +110,41 @@ object MessageFilterRules {
     @JvmStatic
     fun invalidate() {
         cache = null
+        // 全局实例给设置页/会话列表用, 各 account 实例给 ChatActivity 用.
         NotificationCenter.getGlobalInstance().postNotificationName(
             NotificationCenter.messageFilterRulesChanged
         )
+        for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+            NotificationCenter.getInstance(a).postNotificationName(
+                NotificationCenter.messageFilterRulesChanged
+            )
+        }
+    }
+
+    /**
+     * 把一段文本作为「包含」规则加入过滤器（文本选择菜单的「屏蔽」用）.
+     * @return 新规则；若已存在等价的忽略大小写包含规则则返回 null.
+     */
+    @JvmStatic
+    fun addContainsRule(text: String, action: Int): Rule? {
+        val needle = text.trim()
+        if (needle.isEmpty()) return null
+        val rules = loadRaw().toMutableList()
+        val duplicated = rules.any {
+            it.matchType == MATCH_CONTAINS && it.caseInsensitive && it.matchValue.equals(needle, ignoreCase = true)
+        }
+        if (duplicated) return null
+        val rule = Rule(
+            id = UUID.randomUUID().toString(),
+            matchType = MATCH_CONTAINS,
+            matchValue = needle,
+            action = action,
+            enabled = true,
+            caseInsensitive = true,
+        )
+        rules.add(0, rule)
+        save(rules)
+        return rule
     }
 
     /** 是否有启用的规则（用于快速短路）. */
