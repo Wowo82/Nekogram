@@ -956,19 +956,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (NekoConfig.hideBottomNavigationBar) {
             return false;
         }
-        final BaseFragment fragment = getCurrentVisibleFragment();
-        final boolean allowed = fragment instanceof TabFragmentDelegate
-                && ((TabFragmentDelegate) fragment).canParentTabsSlide(ev, forward);
-        if (allowed) {
-            return true;
-        }
-        // 联系人标签隐藏后没有按钮可点，只剩滑动这一条路：从相邻页滑向联系人页时放行。
-        // 与搜索框、滑动返回等无关的拦截都在 delegate 里，这里只在目标确实是联系人页时才绕过。
+        // 联系人标签隐藏后，它的页面仍留在 pager 里：位置不变，重新打开标签时列表状态还在。
+        // 但入口既然已经藏起来，滑动就不该再走到这个没有任何按钮的页面上，所以先于 delegate 拦掉这一向。
         if (NekoConfig.hideContactsFromNav && !newsTabShown && viewPager != null) {
             final int next = viewPager.getCurrentPosition() + (forward ? 1 : -1);
-            return next == positionNewsOrContacts();
+            if (next == positionNewsOrContacts()) {
+                return false;
+            }
         }
-        return false;
+        final BaseFragment fragment = getCurrentVisibleFragment();
+        return fragment instanceof TabFragmentDelegate
+                && ((TabFragmentDelegate) fragment).canParentTabsSlide(ev, forward);
     }
 
 
@@ -1158,7 +1156,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      * Contacts sits between Chats and Settings. Left in the bar as an invisible tab it still takes part in the width
      * the bar grows to, so the other three stretch over the four-tab 320dp: the outer ones get pushed into the rounded
      * ends and the selected pill is clipped there. Hidden, the tab is taken out of the bar instead, and put back in its
-     * place when shown again — its page stays where it was, so a swipe still reaches Contacts.
+     * place when shown again — its page stays where it was, so the list keeps its state, but {@link #canScrollInternal}
+     * no longer lets a swipe land on it.
      */
     private void updateContactsTabPresence() {
         if (tabsView == null || tabs == null || tabs[INDEX_CONTACTS] == null) {
@@ -1184,8 +1183,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             tabsView.addView(contactsTab, index);
             tabsView.setViewVisible(contactsTab, true, false);
         } else {
+            // 只有「联系人标签被藏起来」这一种情况下这条页面才没人管；News 顶掉联系人是另一回事，那里页面已经被换掉了。
+            final boolean contactsPageFocused = !show && !newsTabShown && NekoConfig.hideContactsFromNav
+                    && viewPager != null
+                    && viewPager.getCurrentPosition() == positionNewsOrContacts();
             tabsView.setViewVisible(contactsTab, false, false);
             tabsView.removeView(contactsTab);
+            // 正停在这个页面上时把它关掉：页面没有按钮可点，也没有相邻页能滑出去，要先退回 Chats。
+            if (contactsPageFocused && !viewPager.isTouch() && !viewPager.isManualScrolling()) {
+                viewPager.scrollToPosition(positionChats());
+                selectTab(positionChats(), true);
+            }
         }
         tabsView.requestLayout();
     }
