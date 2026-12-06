@@ -957,12 +957,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             return false;
         }
         final BaseFragment fragment = getCurrentVisibleFragment();
-        if (fragment instanceof TabFragmentDelegate) {
-            final TabFragmentDelegate delegate = (TabFragmentDelegate) fragment;
-            return delegate.canParentTabsSlide(ev, forward);
-
+        final boolean allowed = fragment instanceof TabFragmentDelegate
+                && ((TabFragmentDelegate) fragment).canParentTabsSlide(ev, forward);
+        if (allowed) {
+            return true;
         }
-
+        // 联系人标签隐藏后没有按钮可点，只剩滑动这一条路：从相邻页滑向联系人页时放行。
+        // 与搜索框、滑动返回等无关的拦截都在 delegate 里，这里只在目标确实是联系人页时才绕过。
+        if (NekoConfig.hideContactsFromNav && !newsTabShown && viewPager != null) {
+            final int next = viewPager.getCurrentPosition() + (forward ? 1 : -1);
+            return next == positionNewsOrContacts();
+        }
         return false;
     }
 
@@ -1142,11 +1147,47 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void checkUi_optionalTabsVisible(boolean animated) {
         if (tabsView != null) {
+            updateContactsTabPresence();
             tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown && !NekoConfig.hideContactsFromNav, animated);
             tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown, animated);
             tabsView.setViewVisible(tabs[INDEX_CALLS], callsTabShown, animated);
         }
+    }
+
+    /**
+     * Contacts sits between Chats and Settings. Left in the bar as an invisible tab it still takes part in the width
+     * the bar grows to, so the other three stretch over the four-tab 320dp: the outer ones get pushed into the rounded
+     * ends and the selected pill is clipped there. Hidden, the tab is taken out of the bar instead, and put back in its
+     * place when shown again — its page stays where it was, so a swipe still reaches Contacts.
+     */
+    private void updateContactsTabPresence() {
+        if (tabsView == null || tabs == null || tabs[INDEX_CONTACTS] == null) {
+            return;
+        }
+        final View contactsTab = tabs[INDEX_CONTACTS];
+        final boolean show = !newsTabShown && !NekoConfig.hideContactsFromNav;
+        final boolean attached = contactsTab.getParent() == tabsView;
+        if (show == attached) {
+            return;
+        }
+        if (show) {
+            int index = 0;
+            for (final int tabIndex : TABS_ORDER) {
+                if (tabIndex == INDEX_CONTACTS) {
+                    break;
+                }
+                final View tab = tabs[tabIndex];
+                if (tab != null && tab.getParent() == tabsView) {
+                    index++;
+                }
+            }
+            tabsView.addView(contactsTab, index);
+            tabsView.setViewVisible(contactsTab, true, false);
+        } else {
+            tabsView.setViewVisible(contactsTab, false, false);
+            tabsView.removeView(contactsTab);
+        }
+        tabsView.requestLayout();
     }
 
     private NotificationCenter.ObserversGroup observersGroup;

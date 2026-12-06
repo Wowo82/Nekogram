@@ -1,7 +1,9 @@
 package tw.nekomimi.nekogram.settings;
 
 import android.os.CountDownTimer;
+import android.util.TypedValue;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -18,6 +20,7 @@ import org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.LaunchActivity;
@@ -28,6 +31,7 @@ import java.util.Locale;
 import tw.nekomimi.nekogram.Extra;
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.helpers.AnalyticsHelper;
+import tw.nekomimi.nekogram.helpers.CustomApiHelper;
 import tw.nekomimi.nekogram.helpers.SettingsHelper;
 import tw.nekomimi.nekogram.helpers.remote.UpdateHelper;
 
@@ -41,6 +45,16 @@ public class NekoExperimentalSettingsActivity extends BaseNekoSettingsActivity {
     private final int contentRestrictionRow = rowId++;
     private final int showRPCErrorRow = rowId++;
 
+    // 自建功能集中放这里
+    private final int customApiRow = rowId++;
+    private final int messageFilterRow = rowId++;
+    private final int filterRulesRow = rowId++;
+    private final int hideContactsFromNavRow = rowId++;
+    private final int hideSponsoredMessagesRow = rowId++;
+    private final int hideProxySponsorChannelRow = rowId++;
+    private final int hideNewMessageFabRow = rowId++;
+    private final int hideCameraFabRow = rowId++;
+
     private final int checkUpdateRow = rowId++;
 
     private final int sendBugReportRow = rowId++;
@@ -52,6 +66,16 @@ public class NekoExperimentalSettingsActivity extends BaseNekoSettingsActivity {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(LocaleController.getString(R.string.Experiment)));
+
+        items.add(TextSettingsCellFactory.of(customApiRow, LocaleController.getString(R.string.CustomApi), CustomApiHelper.getName(NekoConfig.getCustomApiType())).slug("customApi"));
+        items.add(TextSettingsCellFactory.of(messageFilterRow, LocaleController.getString(R.string.MessageFilter), NekoConfig.getMessageFilterSummary(20)).slug("messageFilter"));
+        items.add(TextSettingsCellFactory.of(filterRulesRow, LocaleController.getString(R.string.FilterRulesTitle), "").slug("filterRules"));
+        items.add(UItem.asCheck(hideContactsFromNavRow, LocaleController.getString(R.string.HideContactsFromNav), LocaleController.getString(R.string.HideContactsFromNavAbout)).slug("hideContactsFromNav").setChecked(NekoConfig.hideContactsFromNav));
+        items.add(UItem.asCheck(hideSponsoredMessagesRow, LocaleController.getString(R.string.HideSponsoredMessages)).slug("hideSponsoredMessages").setChecked(NekoConfig.hideSponsoredMessages));
+        items.add(UItem.asCheck(hideProxySponsorChannelRow, LocaleController.getString(R.string.HideProxySponsorChannel)).slug("hideProxySponsorChannel").setChecked(NekoConfig.hideProxySponsorChannel));
+        items.add(UItem.asCheck(hideNewMessageFabRow, LocaleController.getString(R.string.HideNewMessageFab)).slug("hideNewMessageFab").setChecked(NekoConfig.hideNewMessageFab));
+        items.add(UItem.asCheck(hideCameraFabRow, LocaleController.getString(R.string.HideCameraFab)).slug("hideCameraFab").setChecked(NekoConfig.hideCameraFab));
+        items.add(UItem.asShadow(LocaleController.getString(R.string.HideSponsoredMessagesAbout)));
         if (!MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) {
             items.add(TextSettingsCellFactory.of(downloadSpeedBoostRow, LocaleController.getString(R.string.DownloadSpeedBoost), switch (NekoConfig.downloadSpeedBoost) {
                 case NekoConfig.BOOST_NONE ->
@@ -164,6 +188,40 @@ public class NekoExperimentalSettingsActivity extends BaseNekoSettingsActivity {
                 }.start();
             });
             showDialog(dialog);
+        } else if (id == customApiRow) {
+            CustomApiHelper.showSelector(this);
+        } else if (id == messageFilterRow) {
+            showMessageFilterDialog();
+        } else if (id == filterRulesRow) {
+            presentFragment(new FilterRulesActivity());
+        } else if (id == hideContactsFromNavRow) {
+            NekoConfig.toggleHideContactsFromNav();
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(NekoConfig.hideContactsFromNav);
+            }
+        } else if (id == hideSponsoredMessagesRow) {
+            NekoConfig.toggleHideSponsoredMessages();
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(NekoConfig.hideSponsoredMessages);
+            }
+            parentLayout.rebuildAllFragmentViews(false, false);
+        } else if (id == hideProxySponsorChannelRow) {
+            NekoConfig.toggleHideProxySponsorChannel();
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(NekoConfig.hideProxySponsorChannel);
+            }
+        } else if (id == hideNewMessageFabRow) {
+            NekoConfig.toggleHideNewMessageFab();
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(NekoConfig.hideNewMessageFab);
+            }
+            parentLayout.rebuildAllFragmentViews(false, false);
+        } else if (id == hideCameraFabRow) {
+            NekoConfig.toggleHideCameraFab();
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(NekoConfig.hideCameraFab);
+            }
+            parentLayout.rebuildAllFragmentViews(false, false);
         } else if (id == mapDriftingFixRow) {
             NekoConfig.toggleMapDriftingFix();
             if (view instanceof TextCheckCell) {
@@ -252,6 +310,61 @@ public class NekoExperimentalSettingsActivity extends BaseNekoSettingsActivity {
                 ((TextCheckCell) view).setChecked(NekoConfig.localCustomEmoji);
             }
         }
+    }
+
+    private void showMessageFilterDialog() {
+        var context = getParentActivity();
+        if (context == null) {
+            return;
+        }
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(4), AndroidUtilities.dp(24), 0);
+
+        TextView desc = new TextView(context);
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        desc.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, resourcesProvider));
+        desc.setText(LocaleController.getString(R.string.MessageFilterDesc));
+        container.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        org.telegram.ui.Components.EditTextBoldCursor editText = new org.telegram.ui.Components.EditTextBoldCursor(context);
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+        editText.setHintText(LocaleController.getString(R.string.Pattern));
+        editText.setHintColor(Theme.getColor(Theme.key_dialogTextHint, resourcesProvider));
+        editText.setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+        editText.setCursorSize(AndroidUtilities.dp(20));
+        editText.setCursorWidth(1.5f);
+        editText.setBackground(null);
+        editText.setLineColors(
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputField, resourcesProvider),
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, resourcesProvider),
+                Theme.getColor(Theme.key_text_RedRegular, resourcesProvider));
+        editText.setText(NekoConfig.getMessageFilter());
+        container.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+
+        new AlertDialog.Builder(context, resourcesProvider)
+                .setTitle(LocaleController.getString(R.string.MessageFilter))
+                .setView(container)
+                .setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
+                    String value = editText.getText().toString().trim();
+                    if (!value.isEmpty()) {
+                        try {
+                            java.util.regex.Pattern.compile(value);
+                        } catch (Exception e) {
+                            org.telegram.ui.Components.BulletinFactory.of(NekoExperimentalSettingsActivity.this)
+                                    .createErrorBulletin(LocaleController.getString(R.string.InvalidPattern)).show();
+                            return;
+                        }
+                    }
+                    NekoConfig.setMessageFilter(value);
+                    updateRows();
+                    if (listView != null && listView.getAdapter() != null) {
+                        listView.getAdapter().notifyDataSetChanged();
+                    }
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .show();
     }
 
     @Override

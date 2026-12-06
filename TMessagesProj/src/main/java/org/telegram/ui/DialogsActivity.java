@@ -8965,11 +8965,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private void updateFloatingButtonVisibility(boolean animated) {
         final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
 
+        // 两个悬浮按钮可以分别关掉。多选时主按钮变成「完成」、控件场景里变成回执勾，这两种不能受开关影响。
+        final boolean composeReplaced = onlySelect || initialDialogsType == DIALOGS_TYPE_WIDGET;
         if (floatingButton3 != null) {
-            floatingButton3.setButtonVisible(isVisible, animated);
+            floatingButton3.setButtonVisible(isVisible && (composeReplaced || !NekoConfig.hideNewMessageFab), animated);
         }
         if (floatingButtonStories != null) {
-            floatingButtonStories.setButtonVisible(isVisible, animated);
+            floatingButtonStories.setButtonVisible(isVisible && !NekoConfig.hideCameraFab, animated);
         }
     }
 
@@ -8982,9 +8984,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             floatingButton3.setTranslationY(baseTranslationY);
         }
         if (floatingButtonStories != null) {
-            floatingButtonStories.setTranslationY(baseTranslationY - dp(52));
+            // 主按钮关掉时，相机按钮直接占它的位置，不必悬在半空
+            final float storiesY = baseTranslationY - (NekoConfig.hideNewMessageFab ? 0 : dp(52));
+            floatingButtonStories.setTranslationY(storiesY);
             if (storyHint != null) {
-                storyHint.setTranslationY(baseTranslationY - dp(52));
+                storyHint.setTranslationY(storiesY);
             }
         }
     }

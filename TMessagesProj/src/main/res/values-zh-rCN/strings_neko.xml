@@ -351,6 +351,8 @@
     <string name="HideContactsFromNavAbout">从底部栏移除联系人入口，仍可左右滑动进入联系人页。</string>
     <string name="HideSponsoredMessages">隐藏赞助消息</string>
     <string name="HideProxySponsorChannel">隐藏代理赞助商频道</string>
+    <string name="HideNewMessageFab">隐藏新建消息按钮</string>
+    <string name="HideCameraFab">隐藏相机按钮</string>
     <string name="HideSponsoredMessagesAbout">隐藏聊天与搜索结果中的赞助消息，以及使用代理时出现的赞助商频道。</string>
     <string name="HideNewsForYou">隐藏“为你推荐”</string>
     <!-- Accessibility -->

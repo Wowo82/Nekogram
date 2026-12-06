@@ -77,7 +77,16 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
 
         final int maxTotalWidthForTabs = width - getPaddingLeft() - getPaddingRight();
-        final int minTotalWidthForTabs = Math.min(dp(320), maxTotalWidthForTabs);
+        // The bar keeps one tab's share per visible tab: four tabs make the usual 320dp bar, three make it shorter.
+        // Stretching three tabs over the four-tab width used to push the first and last ones into the rounded ends,
+        // where the selected pill got clipped by the glass edge.
+        int visibleTabs = 0;
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            if (isViewVisible(getChildAt(a))) {
+                visibleTabs++;
+            }
+        }
+        final int minTotalWidthForTabs = Math.min(dp(80) * Math.max(1, visibleTabs), Math.min(dp(320), maxTotalWidthForTabs));
 
         int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
         float lastMeasuredTextSize = -1;

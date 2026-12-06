@@ -103,6 +103,8 @@ public class NekoConfig {
     public static boolean hideBottomNavigationBar = false;
     public static boolean hideChannelBottomButtons = false;
     public static boolean hideContactsFromNav = false;
+    public static boolean hideCameraFab = false;
+    public static boolean hideNewMessageFab = false;
     public static boolean hideKeyboardOnChatScroll = false;
     public static boolean hideProxySponsorChannel = false;
     public static boolean hideSponsoredMessages = false;
@@ -228,6 +230,8 @@ public class NekoConfig {
             hideBottomNavigationBar = preferences.getBoolean("hideBottomNavigationBar", false);
             hideChannelBottomButtons = preferences.getBoolean("hideChannelBottomButtons", false);
             hideContactsFromNav = preferences.getBoolean("hideContactsFromNav", false);
+            hideCameraFab = preferences.getBoolean("hideCameraFab", false);
+            hideNewMessageFab = preferences.getBoolean("hideNewMessageFab", false);
             hideKeyboardOnChatScroll = preferences.getBoolean("hideKeyboardOnChatScroll", false);
             hideProxySponsorChannel = preferences.getBoolean("hideProxySponsorChannel", false);
             hideSponsoredMessages = preferences.getBoolean("hideSponsoredMessages", false);
@@ -395,6 +399,12 @@ public class NekoConfig {
         }
         if (preferences.contains("hideContactsFromNav")) {
             object.addProperty("hideContactsFromNav", preferences.getBoolean("hideContactsFromNav", false));
+        }
+        if (preferences.contains("hideCameraFab")) {
+            object.addProperty("hideCameraFab", preferences.getBoolean("hideCameraFab", false));
+        }
+        if (preferences.contains("hideNewMessageFab")) {
+            object.addProperty("hideNewMessageFab", preferences.getBoolean("hideNewMessageFab", false));
         }
         if (preferences.contains("hideKeyboardOnChatScroll")) {
             object.addProperty("hideKeyboardOnChatScroll", preferences.getBoolean("hideKeyboardOnChatScroll", false));
@@ -679,6 +689,12 @@ public class NekoConfig {
         }
         if (object.has("hideContactsFromNav")) {
             editor.putBoolean("hideContactsFromNav", object.get("hideContactsFromNav").getAsBoolean());
+        }
+        if (object.has("hideCameraFab")) {
+            editor.putBoolean("hideCameraFab", object.get("hideCameraFab").getAsBoolean());
+        }
+        if (object.has("hideNewMessageFab")) {
+            editor.putBoolean("hideNewMessageFab", object.get("hideNewMessageFab").getAsBoolean());
         }
         if (object.has("hideKeyboardOnChatScroll")) {
             editor.putBoolean("hideKeyboardOnChatScroll", object.get("hideKeyboardOnChatScroll").getAsBoolean());
@@ -1038,6 +1054,16 @@ public class NekoConfig {
     public static void toggleHideContactsFromNav() {
         hideContactsFromNav = !hideContactsFromNav;
         preferences.edit().putBoolean("hideContactsFromNav", hideContactsFromNav).apply();
+    }
+
+    public static void toggleHideNewMessageFab() {
+        hideNewMessageFab = !hideNewMessageFab;
+        preferences.edit().putBoolean("hideNewMessageFab", hideNewMessageFab).apply();
+    }
+
+    public static void toggleHideCameraFab() {
+        hideCameraFab = !hideCameraFab;
+        preferences.edit().putBoolean("hideCameraFab", hideCameraFab).apply();
     }
 
     public static void toggleHideProxySponsorChannel() {

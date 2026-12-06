@@ -53,8 +53,6 @@ public class NekoChatSettingsActivity extends BaseNekoSettingsActivity {
     private final int reducedColorsRow = rowId++;
 
     private final int ignoreBlockedRow = rowId++;
-    private final int messageFilterRow = rowId++;
-    private final int filterRulesRow = rowId++;
     private final int quickForwardRow = rowId++;
     private final int hideKeyboardOnChatScrollRow = rowId++;
     private final int tryToOpenAllLinksInIVRow = rowId++;
@@ -112,8 +110,6 @@ public class NekoChatSettingsActivity extends BaseNekoSettingsActivity {
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.Chat)));
         items.add(UItem.asCheck(ignoreBlockedRow, LocaleController.getString(R.string.IgnoreBlocked), LocaleController.getString(R.string.IgnoreBlockedAbout)).slug("ignoreBlocked").setChecked(NekoConfig.ignoreBlocked));
-        items.add(TextSettingsCellFactory.of(messageFilterRow, LocaleController.getString(R.string.MessageFilter), NekoConfig.getMessageFilterSummary(20)).slug("messageFilter"));
-        items.add(TextSettingsCellFactory.of(filterRulesRow, LocaleController.getString(R.string.FilterRulesTitle), "").slug("filterRules"));
         items.add(UItem.asCheck(quickForwardRow, LocaleController.getString(R.string.QuickForward)).slug("quickForward").setChecked(NekoConfig.quickForward));
         items.add(UItem.asCheck(hideKeyboardOnChatScrollRow, LocaleController.getString(R.string.HideKeyboardOnChatScroll)).slug("hideKeyboardOnChatScroll").setChecked(NekoConfig.hideKeyboardOnChatScroll));
         items.add(UItem.asCheck(tryToOpenAllLinksInIVRow, LocaleController.getString(R.string.OpenAllLinksInInstantView)).slug("tryToOpenAllLinksInIV").setChecked(NekoConfig.tryToOpenAllLinksInIV));
@@ -179,61 +175,6 @@ public class NekoChatSettingsActivity extends BaseNekoSettingsActivity {
         items.add(UItem.asShadow(null));
     }
 
-    private void showMessageFilterDialog() {
-        var context = getParentActivity();
-        if (context == null) {
-            return;
-        }
-        LinearLayout container = new LinearLayout(context);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(4), AndroidUtilities.dp(24), 0);
-
-        TextView desc = new TextView(context);
-        desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        desc.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, resourcesProvider));
-        desc.setText(LocaleController.getString(R.string.MessageFilterDesc));
-        container.addView(desc, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        org.telegram.ui.Components.EditTextBoldCursor editText = new org.telegram.ui.Components.EditTextBoldCursor(context);
-        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
-        editText.setHintText(LocaleController.getString(R.string.Pattern));
-        editText.setHintColor(Theme.getColor(Theme.key_dialogTextHint, resourcesProvider));
-        editText.setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
-        editText.setCursorSize(AndroidUtilities.dp(20));
-        editText.setCursorWidth(1.5f);
-        editText.setBackground(null);
-        editText.setLineColors(
-                Theme.getColor(Theme.key_windowBackgroundWhiteInputField, resourcesProvider),
-                Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, resourcesProvider),
-                Theme.getColor(Theme.key_text_RedRegular, resourcesProvider));
-        editText.setText(NekoConfig.getMessageFilter());
-        container.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-
-        new AlertDialog.Builder(context, resourcesProvider)
-                .setTitle(LocaleController.getString(R.string.MessageFilter))
-                .setView(container)
-                .setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
-                    String value = editText.getText().toString().trim();
-                    if (!value.isEmpty()) {
-                        try {
-                            java.util.regex.Pattern.compile(value);
-                        } catch (Exception e) {
-                            org.telegram.ui.Components.BulletinFactory.of(NekoChatSettingsActivity.this)
-                                    .createErrorBulletin(LocaleController.getString(R.string.InvalidPattern)).show();
-                            return;
-                        }
-                    }
-                    NekoConfig.setMessageFilter(value);
-                    updateRows();
-                    if (listView != null && listView.getAdapter() != null) {
-                        listView.getAdapter().notifyDataSetChanged();
-                    }
-                })
-                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .show();
-    }
-
     @Override
     protected void onItemClick(UItem item, View view, int position, float x, float y) {
         var id = item.id;
@@ -242,10 +183,6 @@ public class NekoChatSettingsActivity extends BaseNekoSettingsActivity {
             if (view instanceof TextCheckCell) {
                 ((TextCheckCell) view).setChecked(NekoConfig.ignoreBlocked);
             }
-        } else if (id == messageFilterRow) {
-            showMessageFilterDialog();
-        } else if (id == filterRulesRow) {
-            presentFragment(new FilterRulesActivity());
         } else if (id == hideKeyboardOnChatScrollRow) {
             NekoConfig.toggleHideKeyboardOnChatScroll();
             if (view instanceof TextCheckCell) {

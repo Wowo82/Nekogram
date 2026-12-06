@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 import tw.nekomimi.nekogram.NekoConfig;
-import tw.nekomimi.nekogram.helpers.CustomApiHelper;
 import tw.nekomimi.nekogram.translator.Translator;
 import tw.nekomimi.nekogram.translator.TranslatorApps;
 import tw.nekomimi.nekogram.translator.deepl.DeepLOAuth;
@@ -46,9 +45,6 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
     private final int doNotTranslateRow = rowId++;
     private final int autoTranslateRow = rowId++;
 
-    private final int hideContactsFromNavRow = rowId++;
-    private final int hideSponsoredMessagesRow = rowId++;
-    private final int hideProxySponsorChannelRow = rowId++;
     private final int hideNewsFromNavRow = rowId++;
     private final int hideForYouRow = rowId++;
 
@@ -63,7 +59,6 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
     private final int disabledInstantCameraRow = rowId++;
     private final int askBeforeCallRow = rowId++;
     private final int openArchiveOnPullRow = rowId++;
-    private final int customApiRow = rowId++;
 
     private CharSequence getTranslationProvider() {
         var providers = Translator.getProviders();
@@ -145,7 +140,6 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(LocaleController.getString(R.string.Connection)));
-        items.add(TextSettingsCellFactory.of(customApiRow, LocaleController.getString(R.string.CustomApi), CustomApiHelper.getName(NekoConfig.getCustomApiType())).slug("customApi"));
         items.add(UItem.asCheck(ipv6Row, LocaleController.getString(R.string.PreferIPv6)).slug("ipv6").setChecked(NekoConfig.preferIPv6));
         items.add(UItem.asShadow(null));
 
@@ -166,12 +160,6 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
             items.add(TextSettingsCellFactory.of(translatorExternalAppRow, LocaleController.getString(R.string.TranslationProviderShort), getTranslatorExternalApp()).slug("translatorExternalApp"));
         }
         items.add(UItem.asShadow(LocaleController.getString(R.string.TranslateMessagesInfo1)));
-
-        items.add(UItem.asCheck(hideContactsFromNavRow, LocaleController.getString(R.string.HideContactsFromNav)).slug("hideContactsFromNav").setChecked(NekoConfig.hideContactsFromNav));
-        items.add(UItem.asShadow(LocaleController.getString(R.string.HideContactsFromNavAbout)));
-        items.add(UItem.asCheck(hideSponsoredMessagesRow, LocaleController.getString(R.string.HideSponsoredMessages)).slug("hideSponsoredMessages").setChecked(NekoConfig.hideSponsoredMessages));
-        items.add(UItem.asCheck(hideProxySponsorChannelRow, LocaleController.getString(R.string.HideProxySponsorChannel)).slug("hideProxySponsorChannel").setChecked(NekoConfig.hideProxySponsorChannel));
-        items.add(UItem.asShadow(LocaleController.getString(R.string.HideSponsoredMessagesAbout)));
 
         if (getMessagesController().newsFeedAllowed()) {
             items.add(UItem.asHeader(LocaleController.getString(R.string.NewsTitle)));
@@ -216,9 +204,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
     @Override
     protected void onItemClick(UItem item, View view, int position, float x, float y) {
         var id = item.id;
-        if (id == customApiRow) {
-            CustomApiHelper.showSelector(this);
-        } else if (id == ipv6Row) {
+        if (id == ipv6Row) {
             NekoConfig.togglePreferIPv6();
             if (view instanceof TextCheckCell) {
                 ((TextCheckCell) view).setChecked(NekoConfig.preferIPv6);
@@ -375,22 +361,6 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
                 NekoConfig.setForceHttpStreaming(i == 1);
                 listView.adapter.notifyItemChanged(position, PARTIAL);
             });
-        } else if (id == hideContactsFromNavRow) {
-            NekoConfig.toggleHideContactsFromNav();
-            if (view instanceof TextCheckCell) {
-                ((TextCheckCell) view).setChecked(NekoConfig.hideContactsFromNav);
-            }
-        } else if (id == hideSponsoredMessagesRow) {
-            NekoConfig.toggleHideSponsoredMessages();
-            if (view instanceof TextCheckCell) {
-                ((TextCheckCell) view).setChecked(NekoConfig.hideSponsoredMessages);
-            }
-            parentLayout.rebuildAllFragmentViews(false, false);
-        } else if (id == hideProxySponsorChannelRow) {
-            NekoConfig.toggleHideProxySponsorChannel();
-            if (view instanceof TextCheckCell) {
-                ((TextCheckCell) view).setChecked(NekoConfig.hideProxySponsorChannel);
-            }
         } else if (id == hideNewsFromNavRow) {
             NekoConfig.toggleHideNewsFromNav();
             if (view instanceof TextCheckCell) {
