@@ -9135,6 +9135,15 @@ public class ChatActivity extends BaseFragment implements
                     clearSelectionMode();
                 }
             }
+
+            @Override
+            public void onFilterKeywordAdded() {
+                // 屏蔽完就退出选择态：被屏蔽的消息马上要从列表里拿掉，留着勾选框和「转发」只会让人以为没生效。
+                if (actionBar != null && actionBar.isActionModeShowed()) {
+                    clearSelectionMode();
+                }
+                onMessageFilterRulesChanged();
+            }
         });
 
         View overlay = textSelectionHelper.getOverlayView(context);
