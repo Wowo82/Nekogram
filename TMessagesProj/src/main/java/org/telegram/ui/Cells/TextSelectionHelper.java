@@ -1594,6 +1594,10 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
         final int result = NekoConfig.appendMessageFilterKeyword(text);
         if (result == NekoConfig.FILTER_KEYWORD_ADDED) {
             MessageFilterRules.invalidate();
+            // 不等广播回来：宿主立刻重算当前会话，否则消息要退出重进才消失。
+            if (callback != null) {
+                callback.onFilterKeywordAdded();
+            }
         }
         final int resId = result == NekoConfig.FILTER_KEYWORD_ADDED
                 ? R.string.BlockSelectedTextDone
@@ -2078,6 +2082,8 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
         public void onStateChanged(boolean isSelected){};
         public void onTextCopied(){};
         public void onTextTranslated(){};
+        /** 文本选择菜单里的「屏蔽」写入过滤器之后回调，宿主可据此刷新列表并退出选择态。 */
+        public void onFilterKeywordAdded(){};
     }
 
     protected void fillLayoutForOffset(int offset, LayoutBlock layoutBlock) {
