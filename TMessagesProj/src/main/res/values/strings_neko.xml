@@ -410,7 +410,7 @@
     <string name="HideProxySponsorChannel">Hide proxy sponsor channel</string>
     <string name="HideNewMessageFab">Hide the new message button</string>
     <string name="HideCameraFab">Hide the camera button</string>
-    <string name="TopicsLayout">Topics display</string>
+    <string name="NekoTopicsLayout">Topics display</string>
     <string name="LLMTranslatorSettings">AI translation</string>
     <string name="LLMProvider">Provider</string>
     <string name="LLMProviderCustom">Custom</string>
@@ -437,9 +437,9 @@
     <string name="LLMMissingKey">Enter an API key first</string>
     <string name="LLMNotSet">Not set</string>
     <string name="ProviderLLM">AI (LLM)</string>
-    <string name="TopicsLayoutDefault">Follow group settings</string>
-    <string name="TopicsLayoutTabs">Tabs</string>
-    <string name="TopicsLayoutList">Topic list</string>
-    <string name="TopicsLayoutSidebar">Sidebar</string>
+    <string name="NekoTopicsLayoutDefault">Follow group settings</string>
+    <string name="NekoTopicsLayoutTabs">Tabs</string>
+    <string name="NekoTopicsLayoutList">Topic list</string>
+    <string name="NekoTopicsLayoutSidebar">Sidebar</string>
     <string name="HideSponsoredMessagesAbout">Sponsored messages in chats, search results and the sponsor channel shown for proxies will be hidden.</string>
 </resources>

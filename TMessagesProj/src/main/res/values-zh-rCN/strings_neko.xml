@@ -353,7 +353,7 @@
     <string name="HideProxySponsorChannel">隐藏代理赞助商频道</string>
     <string name="HideNewMessageFab">隐藏新建消息按钮</string>
     <string name="HideCameraFab">隐藏相机按钮</string>
-    <string name="TopicsLayout">话题显示方式</string>
+    <string name="NekoTopicsLayout">话题显示方式</string>
     <string name="LLMTranslatorSettings">AI 翻译设置</string>
     <string name="LLMProvider">服务商</string>
     <string name="LLMProviderCustom">自定义</string>
@@ -380,10 +380,10 @@
     <string name="LLMMissingKey">请先填写 API Key</string>
     <string name="LLMNotSet">未设置</string>
     <string name="ProviderLLM">AI 大模型翻译</string>
-    <string name="TopicsLayoutDefault">跟随群设置</string>
-    <string name="TopicsLayoutTabs">顶部标签</string>
-    <string name="TopicsLayoutList">话题列表</string>
-    <string name="TopicsLayoutSidebar">侧边栏</string>
+    <string name="NekoTopicsLayoutDefault">跟随群设置</string>
+    <string name="NekoTopicsLayoutTabs">顶部标签</string>
+    <string name="NekoTopicsLayoutList">话题列表</string>
+    <string name="NekoTopicsLayoutSidebar">侧边栏</string>
     <string name="HideSponsoredMessagesAbout">隐藏聊天与搜索结果中的赞助消息，以及使用代理时出现的赞助商频道。</string>
     <string name="HideNewsForYou">隐藏“为你推荐”</string>
     <!-- Accessibility -->

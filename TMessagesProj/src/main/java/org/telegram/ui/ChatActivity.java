@@ -4673,7 +4673,7 @@ public class ChatActivity extends BaseFragment implements
             if (currentChat != null && !isTopic) {
                 viewAsTopics = headerItem.lazilyAddSubItem(view_as_topics, R.drawable.msg_topics, LocaleController.getString(R.string.TopicViewAsTopics));
                 if (currentChat.forum) {
-                    headerItem.lazilyAddSubItem(forum_layout_menu, R.drawable.msg_topics, LocaleController.getString(R.string.TopicsLayout));
+                    headerItem.lazilyAddSubItem(forum_layout_menu, R.drawable.msg_topics, LocaleController.getString(R.string.NekoTopicsLayout));
                 }
             }
             if (themeDelegate.isThemeChangeAvailable(true)) {
@@ -10850,10 +10850,10 @@ public class ChatActivity extends BaseFragment implements
         final long dialogId = -currentChat.id;
         final int current = DialogConfig.getCustomForumTabsMode(dialogId);
         final CharSequence[] items = new CharSequence[]{
-                LocaleController.getString(R.string.TopicsLayoutDefault),
-                LocaleController.getString(R.string.TopicsLayoutTabs),
-                LocaleController.getString(R.string.TopicsLayoutList),
-                LocaleController.getString(R.string.TopicsLayoutSidebar)
+                LocaleController.getString(R.string.NekoTopicsLayoutDefault),
+                LocaleController.getString(R.string.NekoTopicsLayoutTabs),
+                LocaleController.getString(R.string.NekoTopicsLayoutList),
+                LocaleController.getString(R.string.NekoTopicsLayoutSidebar)
         };
         for (int i = 0; i < items.length; i++) {
             if (i == current) {
@@ -10861,7 +10861,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-        builder.setTitle(LocaleController.getString(R.string.TopicsLayout));
+        builder.setTitle(LocaleController.getString(R.string.NekoTopicsLayout));
         builder.setItems(items, (dialog, which) -> {
             dialog.dismiss();
             if (which == current) {
