@@ -8258,7 +8258,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             R.string.CommunityHiddenGroupUnavailable
                         )).show();
                     } else if (chat != null && (chat.monoforum || chat.forum) && topicId == 0) {
-                        if (chat.monoforum) {
+                        if (NekoConfig.openTopicsByDefault && !chat.monoforum) {
+                            // 开关优先：即便这个群开了「话题标签」、或账号里存的是消息流，也先落到话题列表。
+                            presentFragment(new TopicsFragment(args));
+                        } else if (chat.monoforum) {
                             args.putInt("chatMode", ChatActivity.MODE_SUGGESTIONS);
                             args.putBoolean("isSubscriberSuggestions", !ChatObject.canManageMonoForum(currentAccount, chat));
 
