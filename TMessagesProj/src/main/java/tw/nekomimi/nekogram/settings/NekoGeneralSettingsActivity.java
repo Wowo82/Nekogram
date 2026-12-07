@@ -41,6 +41,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
     private final int translatorExternalAppRow = rowId++;
     private final int deeplAuthRow = rowId++;
     private final int translationProviderRow = rowId++;
+    private final int llmSettingsRow = rowId++;
     private final int translationTargetRow = rowId++;
     private final int doNotTranslateRow = rowId++;
     private final int autoTranslateRow = rowId++;
@@ -150,6 +151,9 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
                 items.add(UItem.asCheck(showOriginalRow, LocaleController.getString(R.string.TranslatorShowOriginal)).slug("showOriginalRow").setChecked(NekoConfig.showOriginal));
             }
             items.add(TextSettingsCellFactory.of(translationProviderRow, LocaleController.getString(R.string.TranslationProviderShort), getTranslationProvider()).slug("translationProvider"));
+            if (Translator.PROVIDER_LLM.equals(NekoConfig.translationProvider)) {
+                items.add(TextSettingsCellFactory.of(llmSettingsRow, LocaleController.getString(R.string.LLMTranslatorSettings), "").slug("llmSettings"));
+            }
             if (Translator.PROVIDER_DEEPL.equals(NekoConfig.translationProvider)) {
                 items.add(TextSettingsCellFactory.of(deeplAuthRow, LocaleController.getString(R.string.ProviderDeepLTranslate), getDeepLState()).slug("deeplAUth"));
             }
@@ -248,8 +252,13 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
                         updateRows();
                         notifyItemInserted(deeplAuthRow);
                     }
+                    if (Translator.PROVIDER_LLM.equals(oldProvider) || Translator.PROVIDER_LLM.equals(newProvider)) {
+                        updateRows();
+                    }
                 }
             });
+        } else if (id == llmSettingsRow) {
+            presentFragment(new NekoLLMSettingsActivity());
         } else if (id == translationTargetRow) {
             Translator.showTranslationTargetSelector(this, view, this::updateLanguageItems);
         } else if (id == openArchiveOnPullRow) {

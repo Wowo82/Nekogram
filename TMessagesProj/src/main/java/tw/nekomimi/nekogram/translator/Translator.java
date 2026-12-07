@@ -55,6 +55,7 @@ public class Translator {
     public static final String PROVIDER_BAIDU = "baidu";
     public static final String PROVIDER_SOGOU = "sogou";
     public static final String PROVIDER_TENCENT = "tencent";
+    public static final String PROVIDER_LLM = "llm";
 
     public static final String TRANSLATION_SEPARATOR = "\n--------\n";
 
@@ -199,6 +200,8 @@ public class Translator {
         types.add(PROVIDER_SOGOU);
         names.add(LocaleController.getString(R.string.ProviderTencentTranslator));
         types.add(PROVIDER_TENCENT);
+        names.add(LocaleController.getString(R.string.ProviderLLM));
+        types.add(PROVIDER_LLM);
         return new Pair<>(names, types);
     }
 
@@ -305,6 +308,9 @@ public class Translator {
     private static ITranslator getTranslator(String type) {
         if (PROVIDER_TELEGRAM.equals(type)) {
             return TelegramTranslator.getInstance();
+        }
+        if (PROVIDER_LLM.equals(type)) {
+            return LLMTranslator.getInstance();
         }
         return TextWithEntitiesTranslator.of(type);
     }
