@@ -8241,7 +8241,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     final TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
                     final TLRPC.Dialog dialog = getMessagesController().getDialog(dialogId);
                     final boolean isChannel = ChatObject.isChannelAndNotMegaGroup(chat);
-                    boolean needOpenChatActivity = dialog != null && dialog.view_forum_as_messages;
+                    // 「默认打开话题」开着时忽略账号里的「以消息查看」偏好，直接落到话题列表（只改本机显示）。
+                    boolean needOpenChatActivity = dialog != null && dialog.view_forum_as_messages
+                            && !NekoConfig.openTopicsByDefault;
 
                     CommunityChatType communityChatType = null;
                     if (communityId != 0 && chat != null) {

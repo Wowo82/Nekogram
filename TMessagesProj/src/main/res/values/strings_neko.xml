@@ -410,5 +410,7 @@
     <string name="HideProxySponsorChannel">Hide proxy sponsor channel</string>
     <string name="HideNewMessageFab">Hide the new message button</string>
     <string name="HideCameraFab">Hide the camera button</string>
+    <string name="OpenTopicsByDefault">Always open topics</string>
+    <string name="OpenTopicsByDefaultAbout">Forum groups open on the topic list instead of the message feed. This only changes what this device shows; your account setting stays as it is.</string>
     <string name="HideSponsoredMessagesAbout">Sponsored messages in chats, search results and the sponsor channel shown for proxies will be hidden.</string>
 </resources>

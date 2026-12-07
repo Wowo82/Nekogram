@@ -54,6 +54,7 @@ public class NekoExperimentalSettingsActivity extends BaseNekoSettingsActivity {
     private final int hideProxySponsorChannelRow = rowId++;
     private final int hideNewMessageFabRow = rowId++;
     private final int hideCameraFabRow = rowId++;
+    private final int openTopicsByDefaultRow = rowId++;
 
     private final int checkUpdateRow = rowId++;
 
@@ -75,6 +76,7 @@ public class NekoExperimentalSettingsActivity extends BaseNekoSettingsActivity {
         items.add(UItem.asCheck(hideProxySponsorChannelRow, LocaleController.getString(R.string.HideProxySponsorChannel)).slug("hideProxySponsorChannel").setChecked(NekoConfig.hideProxySponsorChannel));
         items.add(UItem.asCheck(hideNewMessageFabRow, LocaleController.getString(R.string.HideNewMessageFab)).slug("hideNewMessageFab").setChecked(NekoConfig.hideNewMessageFab));
         items.add(UItem.asCheck(hideCameraFabRow, LocaleController.getString(R.string.HideCameraFab)).slug("hideCameraFab").setChecked(NekoConfig.hideCameraFab));
+        items.add(UItem.asCheck(openTopicsByDefaultRow, LocaleController.getString(R.string.OpenTopicsByDefault), LocaleController.getString(R.string.OpenTopicsByDefaultAbout)).slug("openTopicsByDefault").setChecked(NekoConfig.openTopicsByDefault));
         items.add(UItem.asShadow(LocaleController.getString(R.string.HideSponsoredMessagesAbout)));
         if (!MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) {
             items.add(TextSettingsCellFactory.of(downloadSpeedBoostRow, LocaleController.getString(R.string.DownloadSpeedBoost), switch (NekoConfig.downloadSpeedBoost) {
@@ -222,6 +224,11 @@ public class NekoExperimentalSettingsActivity extends BaseNekoSettingsActivity {
                 ((TextCheckCell) view).setChecked(NekoConfig.hideCameraFab);
             }
             parentLayout.rebuildAllFragmentViews(false, false);
+        } else if (id == openTopicsByDefaultRow) {
+            NekoConfig.toggleOpenTopicsByDefault();
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(NekoConfig.openTopicsByDefault);
+            }
         } else if (id == mapDriftingFixRow) {
             NekoConfig.toggleMapDriftingFix();
             if (view instanceof TextCheckCell) {

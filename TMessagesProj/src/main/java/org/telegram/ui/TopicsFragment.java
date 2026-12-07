@@ -359,6 +359,13 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
 
     private static BaseFragment getTopicsOrChat(MessagesController messagesController, MessagesStorage messagesStorage, Bundle args) {
         long chatId = args.getLong("chat_id");
+        // 「默认打开话题」：论坛群一律先落到话题列表，不管账号里存的是哪种查看方式。
+        if (NekoConfig.openTopicsByDefault && chatId != 0L) {
+            TLRPC.Chat chat = messagesController.getChat(chatId);
+            if (chat != null && chat.forum && !chat.monoforum) {
+                return new TopicsFragment(args);
+            }
+        }
         if (chatId != 0L) {
             TLRPC.Dialog dialog = messagesController.getDialog(-chatId);
             if (dialog != null && dialog.view_forum_as_messages) {
