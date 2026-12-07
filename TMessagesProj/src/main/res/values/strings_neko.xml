@@ -418,8 +418,8 @@
     <string name="LLMApiFormatOpenAIChat">OpenAI Chat</string>
     <string name="LLMApiFormatOpenAIResponse">OpenAI Responses</string>
     <string name="LLMApiFormatAnthropic">Anthropic</string>
-    <string name="LLMApiFormatCustom">Custom URL</string>
-    <string name="LLMApiFormatAbout">OpenAI Chat works with most providers. Pick a different format for Responses or Anthropic endpoints.</string>
+    <string name="LLMApiFormatCustom">Custom (full URL)</string>
+    <string name="LLMApiFormatAbout">OpenAI Chat works with most providers; the app appends /chat/completions to the API URL. Pick Custom (full URL) to use the address exactly as entered. Responses and Anthropic endpoints need their own format.</string>
     <string name="LLMApiKey">API key</string>
     <string name="LLMApiKeyAbout">Several keys can be separated with commas and are rotated automatically.</string>
     <string name="LLMApiUrl">API URL</string>

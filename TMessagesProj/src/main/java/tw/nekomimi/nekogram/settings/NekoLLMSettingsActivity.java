@@ -152,42 +152,42 @@ public class NekoLLMSettingsActivity extends BaseNekoSettingsActivity {
         if (id == providerRow) {
             PopupHelper.show(providerNames(), LocaleController.getString(R.string.LLMProvider), providerIndex(), this, view, i -> {
                 LLMConfig.setProvider(PROVIDERS[i]);
-                listView.adapter.notifyDataSetChanged();
+                refreshRows();
             });
         } else if (id == apiFormatRow) {
             PopupHelper.show(apiFormatNames(), LocaleController.getString(R.string.LLMApiFormat), apiFormatIndex(), this, view, i -> {
                 LLMConfig.setApiFormat(API_FORMATS[i]);
-                listView.adapter.notifyDataSetChanged();
+                refreshRows();
             });
         } else if (id == apiUrlRow) {
             showInput(LocaleController.getString(R.string.LLMApiUrl), LLMConfig.getApiUrl(), "https://api.openai.com/v1", value -> {
                 LLMConfig.setApiUrl(value);
-                listView.adapter.notifyDataSetChanged();
+                refreshRows();
             });
         } else if (id == apiKeyRow) {
             showInput(LocaleController.getString(R.string.LLMApiKey), LLMConfig.getApiKeys(), "sk-...", value -> {
                 LLMConfig.setApiKeys(value);
-                listView.adapter.notifyDataSetChanged();
+                refreshRows();
             });
         } else if (id == modelRow) {
             showInput(LocaleController.getString(R.string.LLMModel), LLMConfig.getModel(), LocaleController.getString(R.string.LLMDefaultModel), value -> {
                 LLMConfig.setModel(value);
-                listView.adapter.notifyDataSetChanged();
+                refreshRows();
             });
         } else if (id == promptRow) {
             showInput(LocaleController.getString(R.string.LLMPrompt), LLMConfig.getPrompt(), LLMTranslator.DEFAULT_USER_PROMPT, value -> {
                 LLMConfig.setPrompt(value);
-                listView.adapter.notifyDataSetChanged();
+                refreshRows();
             });
         } else if (id == systemPromptRow) {
             showInput(LocaleController.getString(R.string.LLMSystemPrompt), LLMConfig.getSystemPrompt(), LocaleController.getString(R.string.LLMSystemPromptHint), value -> {
                 LLMConfig.setSystemPrompt(value);
-                listView.adapter.notifyDataSetChanged();
+                refreshRows();
             });
         } else if (id == temperatureRow) {
             showInput(LocaleController.getString(R.string.LLMTemperature), LLMConfig.getTemperature(), "0.0 - 2.0", value -> {
                 LLMConfig.setTemperature(String.valueOf(LLMTranslator.parseTemperature(value)));
-                listView.adapter.notifyDataSetChanged();
+                refreshRows();
             });
         } else if (id == useContextRow) {
             LLMConfig.setUseContext(!LLMConfig.isUseContext());
@@ -198,22 +198,46 @@ public class NekoLLMSettingsActivity extends BaseNekoSettingsActivity {
         }
     }
 
+    /** 重新执行 fillItems 并刷新列表：仅 notifyDataSetChanged 只会复用旧的行数据。 */
+    private void refreshRows() {
+        if (listView == null || listView.adapter == null) {
+            return;
+        }
+        listView.adapter.update(true);
+    }
+
     private void testConnection() {
         if (TextUtils.isEmpty(LLMConfig.getApiKeys())) {
             BulletinFactory.of(this).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.LLMMissingKey)).show();
             return;
         }
+        if (getParentActivity() == null) {
+            return;
+        }
         final BulletinFactory factory = BulletinFactory.of(this);
+        final AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progressDialog.setCanCancel(true);
+        progressDialog.showDelayed(300);
         new Thread(() -> {
+            String error = null;
             try {
                 LLMTranslator.getInstance().testConnection();
-                AndroidUtilities.runOnUIThread(() -> factory.createSimpleBulletin(R.raw.contact_check,
-                        LocaleController.getString(R.string.LLMTestSuccess)).show());
             } catch (Exception e) {
-                final String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-                AndroidUtilities.runOnUIThread(() -> factory.createSimpleBulletin(R.raw.error,
-                        LocaleController.formatString(R.string.LLMTestFailed, message)).show());
+                error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             }
+            final String finalError = error;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (progressDialog.isShowing()) {
+                    progressDialog.dismiss();
+                }
+                if (finalError == null) {
+                    factory.createSimpleBulletin(R.raw.contact_check,
+                            LocaleController.getString(R.string.LLMTestSuccess)).show();
+                } else {
+                    factory.createSimpleBulletin(R.raw.error,
+                            LocaleController.formatString(R.string.LLMTestFailed, finalError)).show();
+                }
+            });
         }).start();
     }
 

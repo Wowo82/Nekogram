@@ -361,8 +361,8 @@
     <string name="LLMApiFormatOpenAIChat">OpenAI Chat</string>
     <string name="LLMApiFormatOpenAIResponse">OpenAI Responses</string>
     <string name="LLMApiFormatAnthropic">Anthropic</string>
-    <string name="LLMApiFormatCustom">自定义地址</string>
-    <string name="LLMApiFormatAbout">大多数服务商用 OpenAI Chat 格式；Responses 和 Anthropic 接口需要单独选择。</string>
+    <string name="LLMApiFormatCustom">自定义（完整地址）</string>
+    <string name="LLMApiFormatAbout">大多数服务商用 OpenAI Chat 格式，程序会自动在接口地址后补 /chat/completions；选「自定义（完整地址）」则原样使用填写的地址。Responses 和 Anthropic 接口需要单独选择。</string>
     <string name="LLMApiKey">API Key</string>
     <string name="LLMApiKeyAbout">多个 Key 用英文逗号分隔，会轮流使用。</string>
     <string name="LLMApiUrl">接口地址</string>

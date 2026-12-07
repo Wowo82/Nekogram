@@ -254,6 +254,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoSettingsActivity {
                     }
                     if (Translator.PROVIDER_LLM.equals(oldProvider) || Translator.PROVIDER_LLM.equals(newProvider)) {
                         updateRows();
+                        listView.adapter.notifyDataSetChanged();
                     }
                 }
             });
