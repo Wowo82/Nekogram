@@ -7,7 +7,10 @@ import org.json.JSONObject;
 import org.telegram.messenger.FileLog;
 import org.telegram.tgnet.TLRPC;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -128,6 +131,104 @@ public class LLMTranslator implements Translator.ITranslator {
     /** 设置页「测试连接」用：真的发一次很短的翻译请求，只试一次并限时。 */
     public String testConnection() throws Exception {
         return request("hello", "en", "zh", true);
+    }
+
+    /**
+     * 拉取服务商支持的模型列表（OpenAI 兼容的 GET /models，Anthropic 用 x-api-key 认证）。
+     * 返回按名称排序、去掉明显非对话模型后的列表；失败抛异常，由设置页展示原因。
+     */
+    public ArrayList<String> fetchModels() throws Exception {
+        final String apiKey = nextApiKey();
+        final int provider = LLMConfig.getProvider();
+        final int apiFormat = PROVIDER_URLS.containsKey(provider) ? API_FORMAT_OPENAI_CHAT : LLMConfig.getApiFormat();
+        String rawUrl = PROVIDER_URLS.containsKey(provider) ? PROVIDER_URLS.get(provider) : LLMConfig.getApiUrl();
+        if (TextUtils.isEmpty(rawUrl)) {
+            if (provider == PROVIDER_CUSTOM) {
+                throw new Exception("Missing LLM API URL");
+            }
+            rawUrl = "https://api.openai.com/v1";
+        }
+        final String url = stripEndpoint(rawUrl) + "/models";
+        FileLog.d("LLM fetch models url=" + url);
+
+        final boolean anthropic = apiFormat == API_FORMAT_ANTHROPIC;
+        final Request.Builder builder = new Request.Builder().url(url).get();
+        if (anthropic) {
+            builder.header("x-api-key", apiKey);
+            builder.header("anthropic-version", "2023-06-01");
+        } else {
+            builder.header("Authorization", "Bearer " + apiKey);
+        }
+        final String body;
+        try (Response response = testClient.newCall(builder.build()).execute()) {
+            final ResponseBody responseBody = response.body();
+            body = responseBody == null ? "" : responseBody.string();
+            if (!response.isSuccessful()) {
+                final String error = parseError(body, response.code());
+                FileLog.e("LLM models http " + response.code() + " " + url + " -> " + error);
+                throw new Exception(error);
+            }
+        } catch (java.io.IOException e) {
+            FileLog.e("LLM models io error " + url + " -> " + e);
+            throw new Exception(describeIoError(e));
+        }
+        final ArrayList<String> models = parseModels(body);
+        FileLog.d("LLM fetch models count=" + models.size());
+        return models;
+    }
+
+    private static ArrayList<String> parseModels(String body) throws Exception {
+        if (TextUtils.isEmpty(body)) {
+            throw new Exception("Empty model list from LLM API");
+        }
+        JSONArray array = null;
+        try {
+            final JSONObject json = new JSONObject(body);
+            array = json.optJSONArray("data");
+            if (array == null) {
+                array = json.optJSONArray("models");
+            }
+        } catch (Exception ignored) {
+        }
+        if (array == null) {
+            throw new Exception("No model list in response");
+        }
+        final LinkedHashSet<String> ids = new LinkedHashSet<>();
+        for (int i = 0; i < array.length(); i++) {
+            final Object item = array.opt(i);
+            String id = null;
+            if (item instanceof JSONObject) {
+                final JSONObject object = (JSONObject) item;
+                id = object.optString("id", object.optString("name", ""));
+            } else if (item != null) {
+                id = String.valueOf(item);
+            }
+            if (TextUtils.isEmpty(id)) {
+                continue;
+            }
+            id = id.trim();
+            if (id.startsWith("models/")) {
+                id = id.substring(7);
+            }
+            if (!TextUtils.isEmpty(id) && !isNonChatModel(id)) {
+                ids.add(id);
+            }
+        }
+        final ArrayList<String> result = new ArrayList<>(ids);
+        Collections.sort(result, String.CASE_INSENSITIVE_ORDER);
+        return result;
+    }
+
+    /** 过滤 embedding、语音、画图等不能用来翻译的模型，避免列表里混进大量无关项。 */
+    private static boolean isNonChatModel(String id) {
+        final String lower = id.toLowerCase(Locale.US);
+        for (String skip : new String[]{"embed", "whisper", "tts", "dall-e", "moderation",
+                "transcribe", "realtime", "rerank", "stable-diffusion", "sdxl", "bge-", "-image", "image-"}) {
+            if (lower.contains(skip)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String translateLongText(String text, String fl, String tl) throws Exception {

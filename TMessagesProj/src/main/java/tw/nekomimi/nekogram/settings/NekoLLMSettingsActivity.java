@@ -170,10 +170,7 @@ public class NekoLLMSettingsActivity extends BaseNekoSettingsActivity {
                 refreshRows();
             });
         } else if (id == modelRow) {
-            showInput(LocaleController.getString(R.string.LLMModel), LLMConfig.getModel(), LocaleController.getString(R.string.LLMDefaultModel), value -> {
-                LLMConfig.setModel(value);
-                refreshRows();
-            });
+            chooseModel(view);
         } else if (id == promptRow) {
             showInput(LocaleController.getString(R.string.LLMPrompt), LLMConfig.getPrompt(), LLMTranslator.DEFAULT_USER_PROMPT, value -> {
                 LLMConfig.setPrompt(value);
@@ -204,6 +201,105 @@ public class NekoLLMSettingsActivity extends BaseNekoSettingsActivity {
             return;
         }
         listView.adapter.update(true);
+    }
+
+    /** 点「模型」时先向服务商拉取模型列表，拿到后弹选择框，最后一项是手动输入。 */
+    private void chooseModel(View view) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        if (TextUtils.isEmpty(LLMConfig.getApiKeys())) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.LLMMissingKey)).show();
+            showModelInput();
+            return;
+        }
+        if (isCustom() && TextUtils.isEmpty(LLMConfig.getApiUrl())) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.LLMMissingUrl)).show();
+            return;
+        }
+        final AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progressDialog.setCanCancel(true);
+        progressDialog.showDelayed(300);
+
+        final boolean[] finished = {false};
+        // 看门狗：拉列表同样限时，超时就提示并给手动输入，不会一直转圈
+        AndroidUtilities.runOnUIThread(() -> {
+            if (finished[0]) {
+                return;
+            }
+            finished[0] = true;
+            dismissQuietly(progressDialog);
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error,
+                    LocaleController.formatString(R.string.LLMModelsFailed, "timeout")).show();
+            showModelInput();
+        }, 25000);
+
+        new Thread(() -> {
+            ArrayList<String> models = null;
+            String error = null;
+            try {
+                models = LLMTranslator.getInstance().fetchModels();
+            } catch (Throwable e) {
+                error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            }
+            final ArrayList<String> finalModels = models;
+            final String finalError = error;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (finished[0]) {
+                    return;
+                }
+                finished[0] = true;
+                dismissQuietly(progressDialog);
+                if (finalError != null) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.error,
+                            LocaleController.formatString(R.string.LLMModelsFailed, finalError)).show();
+                    showModelInput();
+                } else if (finalModels == null || finalModels.isEmpty()) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info,
+                            LocaleController.getString(R.string.LLMNoModels)).show();
+                    showModelInput();
+                } else {
+                    showModelList(finalModels);
+                }
+            });
+        }).start();
+    }
+
+    private void showModelList(ArrayList<String> models) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final ArrayList<String> entries = new ArrayList<>(models);
+        entries.add(LocaleController.getString(R.string.LLMManualInput));
+        final AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), resourcesProvider);
+        builder.setTitle(LocaleController.getString(R.string.LLMModel));
+        builder.setItems(entries.toArray(new CharSequence[0]), (dialog, which) -> {
+            if (which < 0 || which >= entries.size()) {
+                return;
+            }
+            if (which == entries.size() - 1) {
+                showModelInput();
+            } else {
+                LLMConfig.setModel(entries.get(which));
+                refreshRows();
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showModelInput() {
+        showInput(LocaleController.getString(R.string.LLMModel), LLMConfig.getModel(), LocaleController.getString(R.string.LLMDefaultModel), value -> {
+            LLMConfig.setModel(value);
+            refreshRows();
+        });
+    }
+
+    private static void dismissQuietly(AlertDialog dialog) {
+        try {
+            dialog.dismiss();
+        } catch (Exception ignored) {
+        }
     }
 
     private void testConnection() {

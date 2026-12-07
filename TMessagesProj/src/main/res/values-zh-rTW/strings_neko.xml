@@ -392,7 +392,7 @@
     <string name="LLMApiFormatCustom">自訂（完整位址）</string>
     <string name="LLMApiFormatAbout">大多數服務商使用 OpenAI Chat 格式，程式會自動在位址後補上 /chat/completions；「自訂（完整位址）」可直接填到 /chat/completions 的完整位址，只填基底位址也會自動補齊。Responses 與 Anthropic 介面需要另外選擇。</string>
     <string name="LLMApiKey">API Key</string>
-    <string name="LLMApiKeyAbout">多個 Key 用英文逗號分隔，會輪流使用。</string>
+    <string name="LLMApiKeyAbout">多個 Key 用英文逗號分隔，會輪流使用。點擊「模型」可從服務商取得模型清單。</string>
     <string name="LLMApiUrl">介面位址</string>
     <string name="LLMModel">模型</string>
     <string name="LLMDefaultModel">預設</string>
@@ -405,6 +405,9 @@
     <string name="LLMTestConnection">測試連線</string>
     <string name="LLMTestSuccess">連線成功</string>
     <string name="LLMTestFailed">連線失敗：%1$s</string>
+    <string name="LLMModelsFailed">取得模型失敗：%1$s</string>
+    <string name="LLMNoModels">沒有取得模型</string>
+    <string name="LLMManualInput">手動輸入…</string>
     <string name="LLMMissingUrl">請先填寫介面位址</string>
     <string name="LLMMissingKey">請先填寫 API Key</string>
     <string name="LLMNotSet">未設定</string>

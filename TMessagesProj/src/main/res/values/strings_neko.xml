@@ -421,7 +421,7 @@
     <string name="LLMApiFormatCustom">Custom (full URL)</string>
     <string name="LLMApiFormatAbout">OpenAI Chat works with most providers; the app appends /chat/completions to the API URL. Custom (full URL) also accepts a complete endpoint address, and a base address still gets the path added. Responses and Anthropic endpoints need their own format.</string>
     <string name="LLMApiKey">API key</string>
-    <string name="LLMApiKeyAbout">Several keys can be separated with commas and are rotated automatically.</string>
+    <string name="LLMApiKeyAbout">Several keys can be separated with commas and are rotated automatically. Tap Model to load the list from the provider.</string>
     <string name="LLMApiUrl">API URL</string>
     <string name="LLMModel">Model</string>
     <string name="LLMDefaultModel">Default</string>
@@ -434,6 +434,9 @@
     <string name="LLMTestConnection">Test connection</string>
     <string name="LLMTestSuccess">Connection works</string>
     <string name="LLMTestFailed">Connection failed: %1$s</string>
+    <string name="LLMModelsFailed">Could not get the model list: %1$s</string>
+    <string name="LLMNoModels">No models returned</string>
+    <string name="LLMManualInput">Enter manually…</string>
     <string name="LLMMissingUrl">Set the API URL first</string>
     <string name="LLMMissingKey">Enter an API key first</string>
     <string name="LLMNotSet">Not set</string>
