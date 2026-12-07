@@ -353,6 +353,7 @@ import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
 
 import tw.nekomimi.nekogram.BackButtonMenuRecent;
+import tw.nekomimi.nekogram.DialogConfig;
 import tw.nekomimi.nekogram.forward.ForwardContext;
 import tw.nekomimi.nekogram.forward.ForwardDrawable;
 import tw.nekomimi.nekogram.forward.ForwardItem;
@@ -1771,6 +1772,7 @@ public class ChatActivity extends BaseFragment implements
 
     private final static int chat_menu_topic_create = 73;
     private final static int chat_menu_topics_panel = 75;
+    private final static int forum_layout_menu = 74;
 
     private final static int id_chat_compose_panel = 1000;
 
@@ -3978,6 +3980,8 @@ public class ChatActivity extends BaseFragment implements
                         getMessagesController().getTopicsController().toggleViewForumAsMessages(-dialog_id, false);
                         TopicsFragment.prepareToSwitchAnimation(ChatActivity.this);
                     }
+                } else if (id == forum_layout_menu) {
+                    showForumLayoutChooser();
                 } else if (id == copy) {
                     SpannableStringBuilder str = new SpannableStringBuilder();
                     long previousUid = 0;
@@ -4668,6 +4672,9 @@ public class ChatActivity extends BaseFragment implements
             }
             if (currentChat != null && !isTopic) {
                 viewAsTopics = headerItem.lazilyAddSubItem(view_as_topics, R.drawable.msg_topics, LocaleController.getString(R.string.TopicViewAsTopics));
+                if (currentChat.forum) {
+                    headerItem.lazilyAddSubItem(forum_layout_menu, R.drawable.msg_topics, LocaleController.getString(R.string.TopicsLayout));
+                }
             }
             if (themeDelegate.isThemeChangeAvailable(true)) {
                 headerItem.lazilyAddSubItem(change_colors, R.drawable.msg_background, LocaleController.getString(R.string.SetWallpapers));
@@ -10833,6 +10840,45 @@ public class ChatActivity extends BaseFragment implements
 
     private boolean isTopicsSidebarFlag() {
         return ChatObject.isSidebarEnabled(currentChat) || UserObject.isBotForumSidebar(currentUser);
+    }
+
+    /** 每群的话题显示方式：默认跟随群设置，也可以强制标签、列表或侧栏（只存本机，不动服务端）。 */
+    private void showForumLayoutChooser() {
+        if (currentChat == null || getParentActivity() == null) {
+            return;
+        }
+        final long dialogId = -currentChat.id;
+        final int current = DialogConfig.getCustomForumTabsMode(dialogId);
+        final CharSequence[] items = new CharSequence[]{
+                LocaleController.getString(R.string.TopicsLayoutDefault),
+                LocaleController.getString(R.string.TopicsLayoutTabs),
+                LocaleController.getString(R.string.TopicsLayoutList),
+                LocaleController.getString(R.string.TopicsLayoutSidebar)
+        };
+        for (int i = 0; i < items.length; i++) {
+            if (i == current) {
+                items[i] = "\u2713 " + items[i];
+            }
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.TopicsLayout));
+        builder.setItems(items, (dialog, which) -> {
+            dialog.dismiss();
+            if (which == current) {
+                return;
+            }
+            DialogConfig.setCustomForumTabsMode(dialogId, which);
+            // 立刻按新布局重开：列表回话题页，其余重建聊天页让它自己决定标签还是侧栏。
+            if (which == DialogConfig.FORUM_LAYOUT_LIST) {
+                Bundle args = new Bundle();
+                args.putLong("chat_id", -dialogId);
+                presentFragment(new TopicsFragment(args));
+            } else {
+                presentFragment(ChatActivity.of(dialogId), true);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
     }
 
     private void updateTopicsTabsEnabled() {

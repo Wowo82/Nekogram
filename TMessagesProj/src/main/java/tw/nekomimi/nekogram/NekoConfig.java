@@ -121,7 +121,6 @@ public class NekoConfig {
     public static boolean minimizedStickerCreator = false;
     public static boolean miniSenderAvatar = false;
     public static boolean newMarkdownParser = true;
-    public static boolean openTopicsByDefault = false;
     public static boolean openArchiveOnPull = false;
     public static boolean predictiveBackAnimation = true;
     public static boolean preferIPv6 = false;
@@ -249,7 +248,6 @@ public class NekoConfig {
             minimizedStickerCreator = preferences.getBoolean("minimizedStickerCreator", false);
             miniSenderAvatar = preferences.getBoolean("miniSenderAvatar", false);
             newMarkdownParser = preferences.getBoolean("newMarkdownParser", true);
-            openTopicsByDefault = preferences.getBoolean("openTopicsByDefault", false);
             openArchiveOnPull = preferences.getBoolean("openArchiveOnPull", false);
             predictiveBackAnimation = preferences.getBoolean("predictiveBackAnimation", true);
             preferIPv6 = preferences.getBoolean("preferIPv6", false);
@@ -470,9 +468,6 @@ public class NekoConfig {
         }
         if (preferences.contains("newMarkdownParser")) {
             object.addProperty("newMarkdownParser", preferences.getBoolean("newMarkdownParser", true));
-        }
-        if (preferences.contains("openTopicsByDefault")) {
-            object.addProperty("openTopicsByDefault", preferences.getBoolean("openTopicsByDefault", false));
         }
         if (preferences.contains("openArchiveOnPull")) {
             object.addProperty("openArchiveOnPull", preferences.getBoolean("openArchiveOnPull", false));
@@ -764,9 +759,6 @@ public class NekoConfig {
         if (object.has("newMarkdownParser")) {
             editor.putBoolean("newMarkdownParser", object.get("newMarkdownParser").getAsBoolean());
         }
-        if (object.has("openTopicsByDefault")) {
-            editor.putBoolean("openTopicsByDefault", object.get("openTopicsByDefault").getAsBoolean());
-        }
         if (object.has("openArchiveOnPull")) {
             editor.putBoolean("openArchiveOnPull", object.get("openArchiveOnPull").getAsBoolean());
         }
@@ -1057,11 +1049,6 @@ public class NekoConfig {
     public static void toggleHideNewsFromNav() {
         hideNewsFromNav = !hideNewsFromNav;
         preferences.edit().putBoolean("hideNewsFromNav", hideNewsFromNav).apply();
-    }
-
-    public static void toggleOpenTopicsByDefault() {
-        openTopicsByDefault = !openTopicsByDefault;
-        preferences.edit().putBoolean("openTopicsByDefault", openTopicsByDefault).apply();
     }
 
     public static void toggleHideContactsFromNav() {

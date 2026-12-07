@@ -381,7 +381,10 @@
     <string name="HideProxySponsorChannel">隱藏代理贊助商頻道</string>
     <string name="HideNewMessageFab">隱藏新建訊息按鈕</string>
     <string name="HideCameraFab">隱藏相機按鈕</string>
-    <string name="OpenTopicsByDefault">預設開啟話題</string>
-    <string name="OpenTopicsByDefaultAbout">論壇群組總是先顯示話題清單，而不是訊息流。僅改變本機顯示，帳號裡的檢視方式不受影響。</string>
+    <string name="TopicsLayout">話題顯示方式</string>
+    <string name="TopicsLayoutDefault">跟隨群組設定</string>
+    <string name="TopicsLayoutTabs">頂部標籤</string>
+    <string name="TopicsLayoutList">話題清單</string>
+    <string name="TopicsLayoutSidebar">側邊欄</string>
     <string name="HideSponsoredMessagesAbout">隱藏聊天與搜尋結果中的贊助訊息，以及使用代理時出現的贊助商頻道。</string>
 </resources>

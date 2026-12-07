@@ -148,6 +148,7 @@ import java.util.Iterator;
 import java.util.concurrent.CountDownLatch;
 
 import tw.nekomimi.nekogram.BackButtonMenuRecent;
+import tw.nekomimi.nekogram.DialogConfig;
 import tw.nekomimi.nekogram.NekoConfig;
 
 public class TopicsFragment extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, ChatActivityInterface, RightSlidingDialogContainer.BaseFragmentWithFullscreen, MainTabsActivity.TabFragmentDelegate {
@@ -359,11 +360,14 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
 
     private static BaseFragment getTopicsOrChat(MessagesController messagesController, MessagesStorage messagesStorage, Bundle args) {
         long chatId = args.getLong("chat_id");
-        // 「默认打开话题」：论坛群一律先落到话题列表，不管账号里存的是哪种查看方式。
-        if (NekoConfig.openTopicsByDefault && chatId != 0L) {
-            TLRPC.Chat chat = messagesController.getChat(chatId);
-            if (chat != null && chat.forum && !chat.monoforum) {
+        // 本机给这个群选过布局：列表直接进话题页，标签/侧栏交给 ChatActivity。
+        if (chatId != 0L) {
+            final int forumLayout = DialogConfig.getCustomForumTabsMode(-chatId);
+            if (forumLayout == DialogConfig.FORUM_LAYOUT_LIST) {
                 return new TopicsFragment(args);
+            }
+            if (forumLayout == DialogConfig.FORUM_LAYOUT_TABS || forumLayout == DialogConfig.FORUM_LAYOUT_SIDEBAR) {
+                return new ChatActivity(args);
             }
         }
         if (chatId != 0L) {

@@ -283,6 +283,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 import tw.nekomimi.nekogram.BackButtonMenuRecent;
+import tw.nekomimi.nekogram.DialogConfig;
 import tw.nekomimi.nekogram.folder.FolderIconHelper;
 import tw.nekomimi.nekogram.forward.ForwardContext;
 import tw.nekomimi.nekogram.NekoConfig;
@@ -8241,9 +8242,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     final TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
                     final TLRPC.Dialog dialog = getMessagesController().getDialog(dialogId);
                     final boolean isChannel = ChatObject.isChannelAndNotMegaGroup(chat);
-                    // 「默认打开话题」开着时忽略账号里的「以消息查看」偏好，直接落到话题列表（只改本机显示）。
-                    boolean needOpenChatActivity = dialog != null && dialog.view_forum_as_messages
-                            && !NekoConfig.openTopicsByDefault;
+                    boolean needOpenChatActivity = dialog != null && dialog.view_forum_as_messages;
+                    // 本机给这个群选了「话题列表」时强制走列表；标签/侧栏由 ChatObject 里的本地覆盖处理。
+                    if (DialogConfig.getCustomForumTabsMode(dialogId) == DialogConfig.FORUM_LAYOUT_LIST) {
+                        needOpenChatActivity = false;
+                    }
 
                     CommunityChatType communityChatType = null;
                     if (communityId != 0 && chat != null) {
@@ -8258,10 +8261,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             R.string.CommunityHiddenGroupUnavailable
                         )).show();
                     } else if (chat != null && (chat.monoforum || chat.forum) && topicId == 0) {
-                        if (NekoConfig.openTopicsByDefault && !chat.monoforum) {
-                            // 开关优先：即便这个群开了「话题标签」、或账号里存的是消息流，也先落到话题列表。
-                            presentFragment(new TopicsFragment(args));
-                        } else if (chat.monoforum) {
+                        if (chat.monoforum) {
                             args.putInt("chatMode", ChatActivity.MODE_SUGGESTIONS);
                             args.putBoolean("isSubscriberSuggestions", !ChatObject.canManageMonoForum(currentAccount, chat));
 

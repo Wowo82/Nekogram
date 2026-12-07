@@ -353,8 +353,11 @@
     <string name="HideProxySponsorChannel">隐藏代理赞助商频道</string>
     <string name="HideNewMessageFab">隐藏新建消息按钮</string>
     <string name="HideCameraFab">隐藏相机按钮</string>
-    <string name="OpenTopicsByDefault">默认打开话题</string>
-    <string name="OpenTopicsByDefaultAbout">论坛群组总是先显示话题列表，而不是消息流。仅改变本机显示，账号里的查看方式不受影响。</string>
+    <string name="TopicsLayout">话题显示方式</string>
+    <string name="TopicsLayoutDefault">跟随群设置</string>
+    <string name="TopicsLayoutTabs">顶部标签</string>
+    <string name="TopicsLayoutList">话题列表</string>
+    <string name="TopicsLayoutSidebar">侧边栏</string>
     <string name="HideSponsoredMessagesAbout">隐藏聊天与搜索结果中的赞助消息，以及使用代理时出现的赞助商频道。</string>
     <string name="HideNewsForYou">隐藏“为你推荐”</string>
     <!-- Accessibility -->
