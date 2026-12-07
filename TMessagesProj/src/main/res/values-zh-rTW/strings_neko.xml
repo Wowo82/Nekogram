@@ -390,7 +390,7 @@
     <string name="LLMApiFormatOpenAIResponse">OpenAI Responses</string>
     <string name="LLMApiFormatAnthropic">Anthropic</string>
     <string name="LLMApiFormatCustom">自訂（完整位址）</string>
-    <string name="LLMApiFormatAbout">大多數服務商使用 OpenAI Chat 格式，程式會自動在位址後補上 /chat/completions；選「自訂（完整位址）」則原樣使用填寫的位址。Responses 與 Anthropic 介面需要另外選擇。</string>
+    <string name="LLMApiFormatAbout">大多數服務商使用 OpenAI Chat 格式，程式會自動在位址後補上 /chat/completions；「自訂（完整位址）」可直接填到 /chat/completions 的完整位址，只填基底位址也會自動補齊。Responses 與 Anthropic 介面需要另外選擇。</string>
     <string name="LLMApiKey">API Key</string>
     <string name="LLMApiKeyAbout">多個 Key 用英文逗號分隔，會輪流使用。</string>
     <string name="LLMApiUrl">介面位址</string>

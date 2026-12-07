@@ -152,7 +152,16 @@ public class LLMTranslator implements Translator.ITranslator {
             rawUrl = "https://api.openai.com/v1";
         }
         rawUrl = rawUrl.trim();
-        final String baseUrl = apiFormat == API_FORMAT_CUSTOM ? rawUrl : stripEndpoint(rawUrl);
+        final boolean customUrl = apiFormat == API_FORMAT_CUSTOM;
+        final String baseUrl;
+        if (customUrl) {
+            // 自定义格式：完整接口地址原样使用；只填到 /v1 这类基地址时仍然自动补全，
+            // 避免选了「自定义」却填基地址导致 POST /v1 直接 404。
+            baseUrl = rawUrl.indexOf('?') >= 0 || hasEndpointSuffix(rawUrl)
+                    ? rawUrl : stripEndpoint(rawUrl) + "/chat/completions";
+        } else {
+            baseUrl = stripEndpoint(rawUrl);
+        }
 
         final String model = getModel(provider);
         final String targetLanguage = languageName(tl);
@@ -169,7 +178,7 @@ public class LLMTranslator implements Translator.ITranslator {
                 } else if (apiFormat == API_FORMAT_ANTHROPIC) {
                     return translateAnthropic(baseUrl, apiKey, model, systemPrompt, userPrompt);
                 } else {
-                    return translateOpenAIChat(baseUrl, apiKey, model, systemPrompt, userPrompt, temperature, apiFormat == API_FORMAT_CUSTOM);
+                    return translateOpenAIChat(baseUrl, apiKey, model, systemPrompt, userPrompt, temperature, customUrl);
                 }
             } catch (Exception e) {
                 lastError = e;
@@ -333,6 +342,24 @@ public class LLMTranslator implements Translator.ITranslator {
         }
         final String preset = PROVIDER_MODELS.get(provider);
         return preset == null ? "gpt-4.1-mini" : preset;
+    }
+
+    /** 地址里是否已经带上具体接口路径（此时不再追加 /chat/completions）。 */
+    private static boolean hasEndpointSuffix(String url) {
+        String path = url.trim();
+        final int query = path.indexOf('?');
+        if (query >= 0) {
+            path = path.substring(0, query);
+        }
+        while (path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        for (String suffix : new String[]{"/chat/completions", "/messages", "/responses"}) {
+            if (path.endsWith(suffix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String stripEndpoint(String url) {
