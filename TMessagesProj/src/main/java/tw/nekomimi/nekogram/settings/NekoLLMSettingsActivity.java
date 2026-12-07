@@ -211,6 +211,10 @@ public class NekoLLMSettingsActivity extends BaseNekoSettingsActivity {
             BulletinFactory.of(this).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.LLMMissingKey)).show();
             return;
         }
+        if (isCustom() && TextUtils.isEmpty(LLMConfig.getApiUrl())) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.LLMMissingUrl)).show();
+            return;
+        }
         if (getParentActivity() == null) {
             return;
         }
@@ -218,17 +222,38 @@ public class NekoLLMSettingsActivity extends BaseNekoSettingsActivity {
         final AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
         progressDialog.setCanCancel(true);
         progressDialog.showDelayed(300);
+
+        final boolean[] finished = {false};
+        // 兜底看门狗：即使工作线程被 Error 打断，也不会一直转圈
+        AndroidUtilities.runOnUIThread(() -> {
+            if (finished[0]) {
+                return;
+            }
+            finished[0] = true;
+            try {
+                progressDialog.dismiss();
+            } catch (Exception ignored) {
+            }
+            factory.createSimpleBulletin(R.raw.error,
+                    LocaleController.formatString(R.string.LLMTestFailed, "timeout")).show();
+        }, 30000);
+
         new Thread(() -> {
             String error = null;
             try {
                 LLMTranslator.getInstance().testConnection();
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             }
             final String finalError = error;
             AndroidUtilities.runOnUIThread(() -> {
-                if (progressDialog.isShowing()) {
+                if (finished[0]) {
+                    return;
+                }
+                finished[0] = true;
+                try {
                     progressDialog.dismiss();
+                } catch (Exception ignored) {
                 }
                 if (finalError == null) {
                     factory.createSimpleBulletin(R.raw.contact_check,

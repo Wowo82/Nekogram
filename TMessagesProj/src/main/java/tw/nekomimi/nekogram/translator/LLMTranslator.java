@@ -4,6 +4,7 @@ import android.text.TextUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.telegram.messenger.FileLog;
 import org.telegram.tgnet.TLRPC;
 
 import java.util.HashMap;
@@ -87,9 +88,17 @@ public class LLMTranslator implements Translator.ITranslator {
     }
 
     private final OkHttpClient client = new OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(120, TimeUnit.SECONDS)
-            .writeTimeout(60, TimeUnit.SECONDS)
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(90, TimeUnit.SECONDS)
+            .build();
+
+    /** 设置页「测试连接」专用：单次调用 25 秒封顶，避免一直转圈。 */
+    private final OkHttpClient testClient = client.newBuilder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(25, TimeUnit.SECONDS)
             .build();
 
     private final AtomicInteger apiKeyIndex = new AtomicInteger(0);
@@ -116,9 +125,9 @@ public class LLMTranslator implements Translator.ITranslator {
         return GoogleAppTranslator.INSTANCE.getTargetLanguages();
     }
 
-    /** 设置页「测试连接」用：真的发一次很短的翻译请求。 */
+    /** 设置页「测试连接」用：真的发一次很短的翻译请求，只试一次并限时。 */
     public String testConnection() throws Exception {
-        return request("hello", "en", "zh");
+        return request("hello", "en", "zh", true);
     }
 
     private String translateLongText(String text, String fl, String tl) throws Exception {
@@ -145,10 +154,17 @@ public class LLMTranslator implements Translator.ITranslator {
     }
 
     private String request(String text, String fl, String tl) throws Exception {
+        return request(text, fl, tl, false);
+    }
+
+    private String request(String text, String fl, String tl, boolean testing) throws Exception {
         final int provider = LLMConfig.getProvider();
         final int apiFormat = PROVIDER_URLS.containsKey(provider) ? API_FORMAT_OPENAI_CHAT : LLMConfig.getApiFormat();
         String rawUrl = PROVIDER_URLS.containsKey(provider) ? PROVIDER_URLS.get(provider) : LLMConfig.getApiUrl();
         if (TextUtils.isEmpty(rawUrl)) {
+            if (provider == PROVIDER_CUSTOM) {
+                throw new Exception("Missing LLM API URL");
+            }
             rawUrl = "https://api.openai.com/v1";
         }
         rawUrl = rawUrl.trim();
@@ -168,21 +184,24 @@ public class LLMTranslator implements Translator.ITranslator {
         final String systemPrompt = buildSystemPrompt(LLMConfig.getSystemPrompt(), fl, tl, targetLanguage);
         final String userPrompt = buildUserPrompt(LLMConfig.getPrompt(), text, targetLanguage);
         final double temperature = parseTemperature(LLMConfig.getTemperature());
+        final int attempts = testing ? 1 : MAX_ATTEMPTS;
+        FileLog.d("LLM request provider=" + provider + " format=" + apiFormat + " url=" + baseUrl
+                + " model=" + model + (testing ? " (test)" : ""));
 
         Exception lastError = null;
-        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+        for (int attempt = 0; attempt < attempts; attempt++) {
             try {
                 final String apiKey = nextApiKey();
                 if (apiFormat == API_FORMAT_OPENAI_RESPONSE) {
-                    return translateOpenAIResponse(baseUrl, apiKey, model, systemPrompt, userPrompt, temperature);
+                    return translateOpenAIResponse(baseUrl, apiKey, model, systemPrompt, userPrompt, temperature, testing);
                 } else if (apiFormat == API_FORMAT_ANTHROPIC) {
-                    return translateAnthropic(baseUrl, apiKey, model, systemPrompt, userPrompt);
+                    return translateAnthropic(baseUrl, apiKey, model, systemPrompt, userPrompt, testing);
                 } else {
-                    return translateOpenAIChat(baseUrl, apiKey, model, systemPrompt, userPrompt, temperature, customUrl);
+                    return translateOpenAIChat(baseUrl, apiKey, model, systemPrompt, userPrompt, temperature, customUrl, testing);
                 }
             } catch (Exception e) {
                 lastError = e;
-                if (attempt < MAX_ATTEMPTS - 1) {
+                if (attempt < attempts - 1) {
                     Thread.sleep(1000L * (attempt + 1));
                 }
             }
@@ -191,7 +210,7 @@ public class LLMTranslator implements Translator.ITranslator {
     }
 
     private String translateOpenAIChat(String baseUrl, String apiKey, String model, String systemPrompt,
-                                       String userPrompt, double temperature, boolean fullUrl) throws Exception {
+                                       String userPrompt, double temperature, boolean fullUrl, boolean testing) throws Exception {
         final JSONObject body = new JSONObject();
         body.put("model", model);
         final JSONArray messages = new JSONArray();
@@ -201,7 +220,7 @@ public class LLMTranslator implements Translator.ITranslator {
         body.put("temperature", temperature);
 
         final String url = fullUrl ? baseUrl : baseUrl + "/chat/completions";
-        final JSONObject json = post(url, apiKey, body, false);
+        final JSONObject json = post(url, apiKey, body, false, testing);
 
         final JSONArray choices = json.optJSONArray("choices");
         if (choices == null || choices.length() == 0) {
@@ -216,14 +235,14 @@ public class LLMTranslator implements Translator.ITranslator {
     }
 
     private String translateOpenAIResponse(String baseUrl, String apiKey, String model, String systemPrompt,
-                                           String userPrompt, double temperature) throws Exception {
+                                           String userPrompt, double temperature, boolean testing) throws Exception {
         final JSONObject body = new JSONObject();
         body.put("model", model);
         body.put("instructions", systemPrompt);
         body.put("input", userPrompt);
         body.put("temperature", temperature);
 
-        final JSONObject json = post(baseUrl + "/responses", apiKey, body, false);
+        final JSONObject json = post(baseUrl + "/responses", apiKey, body, false, testing);
         final JSONArray output = json.optJSONArray("output");
         if (output == null) {
             throw new Exception("LLM API returned no output");
@@ -251,7 +270,7 @@ public class LLMTranslator implements Translator.ITranslator {
     }
 
     private String translateAnthropic(String baseUrl, String apiKey, String model, String systemPrompt,
-                                      String userPrompt) throws Exception {
+                                      String userPrompt, boolean testing) throws Exception {
         final JSONObject body = new JSONObject();
         body.put("model", model);
         body.put("max_tokens", 4096);
@@ -260,7 +279,7 @@ public class LLMTranslator implements Translator.ITranslator {
         messages.put(new JSONObject().put("role", "user").put("content", userPrompt));
         body.put("messages", messages);
 
-        final JSONObject json = post(baseUrl + "/messages", apiKey, body, true);
+        final JSONObject json = post(baseUrl + "/messages", apiKey, body, true, testing);
         final JSONArray content = json.optJSONArray("content");
         if (content == null) {
             throw new Exception("Anthropic API returned no content");
@@ -277,7 +296,8 @@ public class LLMTranslator implements Translator.ITranslator {
         throw new Exception("No text block found in Anthropic response");
     }
 
-    private JSONObject post(String url, String apiKey, JSONObject body, boolean anthropic) throws Exception {
+    private JSONObject post(String url, String apiKey, JSONObject body, boolean anthropic, boolean testing) throws Exception {
+        final OkHttpClient http = testing ? testClient : client;
         final Request.Builder builder = new Request.Builder()
                 .url(url)
                 .post(RequestBody.create(body.toString(), JSON));
@@ -287,17 +307,37 @@ public class LLMTranslator implements Translator.ITranslator {
         } else {
             builder.header("Authorization", "Bearer " + apiKey);
         }
-        try (Response response = client.newCall(builder.build()).execute()) {
+        try (Response response = http.newCall(builder.build()).execute()) {
             final ResponseBody responseBody = response.body();
             final String text = responseBody == null ? "" : responseBody.string();
             if (!response.isSuccessful()) {
-                throw new Exception(parseError(text, response.code()));
+                final String error = parseError(text, response.code());
+                FileLog.e("LLM http " + response.code() + " " + url + " -> " + error);
+                throw new Exception(error);
             }
             if (TextUtils.isEmpty(text)) {
                 throw new Exception("Empty response from LLM API");
             }
             return new JSONObject(text);
+        } catch (java.io.IOException e) {
+            FileLog.e("LLM io error " + url + " -> " + e);
+            throw new Exception(describeIoError(e));
         }
+    }
+
+    private static String describeIoError(java.io.IOException e) {
+        if (e instanceof java.net.SocketTimeoutException) {
+            return "Timeout connecting to " + hostOf(e) + " (check URL / network)";
+        }
+        if (e instanceof java.net.UnknownHostException) {
+            return "Unknown host: " + e.getMessage();
+        }
+        final String message = e.getMessage();
+        return e.getClass().getSimpleName() + (TextUtils.isEmpty(message) ? "" : ": " + message);
+    }
+
+    private static String hostOf(java.io.IOException e) {
+        return e.getMessage() == null ? "API" : e.getMessage();
     }
 
     private String parseError(String body, int code) {

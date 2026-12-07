@@ -377,6 +377,7 @@
     <string name="LLMTestConnection">测试连接</string>
     <string name="LLMTestSuccess">连接成功</string>
     <string name="LLMTestFailed">连接失败：%1$s</string>
+    <string name="LLMMissingUrl">请先填写接口地址</string>
     <string name="LLMMissingKey">请先填写 API Key</string>
     <string name="LLMNotSet">未设置</string>
     <string name="ProviderLLM">AI 大模型翻译</string>

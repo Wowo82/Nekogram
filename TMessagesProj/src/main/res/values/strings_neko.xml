@@ -434,6 +434,7 @@
     <string name="LLMTestConnection">Test connection</string>
     <string name="LLMTestSuccess">Connection works</string>
     <string name="LLMTestFailed">Connection failed: %1$s</string>
+    <string name="LLMMissingUrl">Set the API URL first</string>
     <string name="LLMMissingKey">Enter an API key first</string>
     <string name="LLMNotSet">Not set</string>
     <string name="ProviderLLM">AI (LLM)</string>
