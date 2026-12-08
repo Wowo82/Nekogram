@@ -450,7 +450,25 @@ public class ConnectionsManager extends BaseController {
                             if (BuildVars.DEBUG_PRIVATE_VERSION) {
                                 throw e2;
                             }
-                            FileLog.fatal(e2);
+                            if (magic != 0xcd78e586) {
+                                FileLog.fatal(e2);
+                            }
+                            if (magic == 0xcd78e586) {
+                                // rpc_answer_dropped_running：服务端表示同一请求仍在处理中（常见于
+                                // 图片/视频分片下载）。以前这里直接 return，回调永远不触发，文件下载
+                                // 只能干等到被取消（日志里表现为 2~3 秒后 cancel、十几秒后才重新下载）。
+                                // 现在立刻回一个可重试的错误，让 FileLoadOperation 走重试流程。
+                                final TLRPC.TL_error dropped = new TLRPC.TL_error();
+                                dropped.code = -1;
+                                dropped.text = "RPC_ANSWER_DROPPED";
+                                Utilities.stageQueue.postRunnable(() -> {
+                                    if (onComplete != null) {
+                                        onComplete.run(null, dropped);
+                                    } else if (onCompleteTimestamp != null) {
+                                        onCompleteTimestamp.run(null, dropped, timestamp);
+                                    }
+                                });
+                            }
                             return;
                         }
                     } else if (errorText != null) {
