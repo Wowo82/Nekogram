@@ -10865,7 +10865,7 @@ public class ChatActivity extends BaseFragment implements
                 items[i] = "\u2713 " + items[i];
             }
         }
-        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), resourcesProvider);
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
         builder.setTitle(LocaleController.getString(R.string.NekoTopicsLayout));
         builder.setItems(items, (dialog, which) -> {
             dialog.dismiss();
