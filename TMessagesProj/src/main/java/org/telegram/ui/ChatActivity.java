@@ -1024,6 +1024,9 @@ public class ChatActivity extends BaseFragment implements
     private boolean first = true;
     private int first_unread_id;
     private boolean loadingForward;
+    /** 「向前加载」卡住检测：连续多次用同一个 max_id 都取不到新内容时兜底判定到底，防止底部一直转圈。 */
+    private int forwardLoadStuckMaxId = -1;
+    private int forwardLoadStuckCount;
     private MessageObject unreadMessageObject;
     private MessageObject scrollToMessage;
     public int highlightMessageId = Integer.MAX_VALUE;
@@ -22943,17 +22946,9 @@ public class ChatActivity extends BaseFragment implements
                 dropPhotoAction = action;
             }
         }
-        // 命中「隐藏」过滤的消息不进入列表：复制一份再剔除，避免改动 NotificationCenter 共享的 messArr。
-        {
-            ArrayList<MessageObject> filtered = new ArrayList<>(messArr.size());
-            for (int i = 0; i < messArr.size(); i++) {
-                MessageObject o = messArr.get(i);
-                if (!shouldHideFromList(o)) {
-                    filtered.add(o);
-                }
-            }
-            messArr = filtered;
-        }
+        // 命中「隐藏」过滤的消息在下面的遍历里逐条跳过（不能在这里整体剔除：
+        // 剔除发生在 id/日期边界更新之前，若整页都被隐藏，边界不前进，
+        // 调用方会认为还有更靠后的消息，于是反复重拉同一页，列表底部一直转圈且滑不动）。
         for (int a = 0; a < messArr.size(); a++) {
             MessageObject obj = messArr.get(a);
             if (obj.replyMessageObject != null) {
@@ -23040,6 +23035,12 @@ public class ChatActivity extends BaseFragment implements
 
             if (!chatWasReset && messageId != 0 && messageId == last_message_id) {
                 forwardEndReached[loadIndex] = true;
+            }
+
+            // 「隐藏」过滤：上面已经把 id/日期边界推进过了，这里只是不把它放进列表，
+            // 这样即使一整页都是被隐藏的消息，下次加载也会从新的 max_id 开始，不会原地打转。
+            if (shouldHideFromList(obj)) {
+                continue;
             }
 
             TLRPC.MessageAction action = obj.messageOwner.action;
@@ -23345,8 +23346,37 @@ public class ChatActivity extends BaseFragment implements
         }
 
         final boolean waitForMoreMessages = isCache && load_type != 1 && messages.isEmpty() && !endReached[0] && mergeDialogId == 0 && currentEncryptedChat == null && !chatAdapter.isFiltered;
+        // 缓存里的「向前加载」返回不足一页时，原逻辑（!isCache）不肯把 forwardEndReached 置上，
+        // 于是调用方会不停地用同一个 max_id 重拉同一页：底部 loading 圈一直转、列表也滑不动。
+        // 这里补两条判据：已经拿到会话最新一条消息 / 连续多页没有任何新内容，都算到底。
+        boolean cacheForwardEndReached = false;
+        if (isCache && load_type == 1 && !forwardEndReached[loadIndex]) {
+            // 正数 id 时字段名是反的：minMessageId 存的是已加载的最大 mid
+            final int newestLoadedId = Math.max(max_id, minMessageId[loadIndex]);
+            if (max_id != 0) {
+                final long forwardDialogId = loadIndex == 1 && mergeDialogId != 0 ? mergeDialogId : dialog_id;
+                final TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(forwardDialogId);
+                final int topMessageId = dialog != null ? dialog.top_message : 0;
+                cacheForwardEndReached = topMessageId != 0 && newestLoadedId >= topMessageId;
+            }
+            if (newRowsCount > 0 || newestLoadedId > max_id) {
+                forwardLoadStuckMaxId = -1;
+                forwardLoadStuckCount = 0;
+            } else if (!cacheForwardEndReached && max_id != 0) {
+                // 同一页反复拿不到新内容（全部是重复项或缓存确实没有更多），几次之后兜底收尾，避免死循环
+                if (forwardLoadStuckMaxId == max_id) {
+                    forwardLoadStuckCount++;
+                } else {
+                    forwardLoadStuckMaxId = max_id;
+                    forwardLoadStuckCount = 1;
+                }
+                if (forwardLoadStuckCount >= 3) {
+                    cacheForwardEndReached = true;
+                }
+            }
+        }
         if (load_type == 1) {
-            if (!chatWasReset && messArr.size() != count && (!isCache || currentEncryptedChat != null || forwardEndReached[loadIndex])) {
+            if (!chatWasReset && (cacheForwardEndReached || messArr.size() != count && (!isCache || currentEncryptedChat != null || forwardEndReached[loadIndex]))) {
                 forwardEndReached[loadIndex] = true;
                 if (loadIndex != 1) {
                     first_unread_id = 0;
