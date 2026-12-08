@@ -23352,22 +23352,22 @@ public class ChatActivity extends BaseFragment implements
         boolean cacheForwardEndReached = false;
         if (isCache && load_type == 1 && !forwardEndReached[loadIndex]) {
             // 正数 id 时字段名是反的：minMessageId 存的是已加载的最大 mid
-            final int newestLoadedId = Math.max(max_id, minMessageId[loadIndex]);
-            if (max_id != 0) {
+            final int newestLoadedId = Math.max(loaded_max_id, minMessageId[loadIndex]);
+            if (loaded_max_id != 0) {
                 final long forwardDialogId = loadIndex == 1 && mergeDialogId != 0 ? mergeDialogId : dialog_id;
                 final TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(forwardDialogId);
                 final int topMessageId = dialog != null ? dialog.top_message : 0;
                 cacheForwardEndReached = topMessageId != 0 && newestLoadedId >= topMessageId;
             }
-            if (newRowsCount > 0 || newestLoadedId > max_id) {
+            if (newRowsCount > 0 || newestLoadedId > loaded_max_id) {
                 forwardLoadStuckMaxId = -1;
                 forwardLoadStuckCount = 0;
-            } else if (!cacheForwardEndReached && max_id != 0) {
+            } else if (!cacheForwardEndReached && loaded_max_id != 0) {
                 // 同一页反复拿不到新内容（全部是重复项或缓存确实没有更多），几次之后兜底收尾，避免死循环
-                if (forwardLoadStuckMaxId == max_id) {
+                if (forwardLoadStuckMaxId == loaded_max_id) {
                     forwardLoadStuckCount++;
                 } else {
-                    forwardLoadStuckMaxId = max_id;
+                    forwardLoadStuckMaxId = loaded_max_id;
                     forwardLoadStuckCount = 1;
                 }
                 if (forwardLoadStuckCount >= 3) {
