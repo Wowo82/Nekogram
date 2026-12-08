@@ -3977,6 +3977,10 @@ public class ChatActivity extends BaseFragment implements
                         getMessagesController().setSavedViewAs(true);
                         avatarContainer.openProfile(false, true, true);
                     } else {
+                        // 用户明确要求回到话题模式：清掉本群的布局覆盖，否则
+                        // DialogConfig=TABS/SIDEBAR 会让 areTabsEnabled 继续返回 true，
+                        // 切完还是带标签的聊天页，看起来像“点了没反应”。
+                        DialogConfig.setCustomForumTabsMode(-dialog_id, DialogConfig.FORUM_LAYOUT_DEFAULT);
                         getMessagesController().getTopicsController().toggleViewForumAsMessages(-dialog_id, false);
                         TopicsFragment.prepareToSwitchAnimation(ChatActivity.this);
                     }
@@ -10849,6 +10853,7 @@ public class ChatActivity extends BaseFragment implements
         }
         final long dialogId = -currentChat.id;
         final int current = DialogConfig.getCustomForumTabsMode(dialogId);
+        FileLog.d("forum layout chooser open chat=" + dialogId + " current=" + current);
         final CharSequence[] items = new CharSequence[]{
                 LocaleController.getString(R.string.NekoTopicsLayoutDefault),
                 LocaleController.getString(R.string.NekoTopicsLayoutTabs),
@@ -10860,7 +10865,7 @@ public class ChatActivity extends BaseFragment implements
                 items[i] = "\u2713 " + items[i];
             }
         }
-        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), resourcesProvider);
         builder.setTitle(LocaleController.getString(R.string.NekoTopicsLayout));
         builder.setItems(items, (dialog, which) -> {
             dialog.dismiss();
@@ -10878,7 +10883,12 @@ public class ChatActivity extends BaseFragment implements
             }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-        showDialog(builder.create());
+        try {
+            showDialog(builder.create());
+        } catch (Exception e) {
+            FileLog.e("forum layout chooser failed", e);
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()).show();
+        }
     }
 
     private void updateTopicsTabsEnabled() {

@@ -135,6 +135,7 @@ object MessageFilterRules {
         if (rules.isEmpty()) return ACTION_NONE
         val hasViaBot = viaBotId != 0L || !viaBotName.isNullOrEmpty()
         var best = ACTION_NONE
+        var hits: StringBuilder? = null
         for (c in rules) {
             val hit = when (c.rule.matchType) {
                 MATCH_REGEX -> {
@@ -161,10 +162,52 @@ object MessageFilterRules {
                 }
                 else -> false
             }
-            if (hit && c.rule.action > best) best = c.rule.action
-            if (best == ACTION_HIDE) break
+            if (hit) {
+                if (c.rule.action > best) best = c.rule.action
+                val sb = hits ?: StringBuilder().also { hits = it }
+                if (sb.isNotEmpty()) sb.append(',')
+                sb.append(c.rule.id.take(6)).append('/')
+                    .append(matchTypeName(c.rule.matchType)).append('/')
+                    .append(c.rule.matchValue.take(24)).append("->")
+                    .append(actionName(c.rule.action))
+                if (best == ACTION_HIDE) break
+            }
         }
+        probe(messageText, caption, senderId, viaBotId, viaBotName, rules.size, best, hits?.toString())
         return best
+    }
+
+    /**
+     * 过滤探针：把一次判定结果写进日志，方便排查「为什么这条消息被/没被过滤」。
+     * 命中的消息全部记录；未命中的按 1/50 采样，避免刷爆日志。
+     * 日志里搜索 `MessageFilter probe` 即可。
+     */
+    private val probeCounter = java.util.concurrent.atomic.AtomicInteger()
+
+    private fun probe(text: CharSequence?, caption: CharSequence?, senderId: Long, viaBotId: Long,
+                      viaBotName: String?, ruleCount: Int, action: Int, hits: String?) {
+        if (action == ACTION_NONE && probeCounter.incrementAndGet() % 50 != 0) return
+        val sample = (text ?: caption)?.toString()?.replace('\n', ' ')?.take(80)
+        FileLog.d(
+            "MessageFilter probe action=${actionName(action)} sender=$senderId" +
+                " viaBot=$viaBotId/${viaBotName ?: "-"} rules=$ruleCount" +
+                " text=${sample ?: "null"} hits=${hits ?: "-"}"
+        )
+    }
+
+    private fun matchTypeName(type: Int): String = when (type) {
+        MATCH_REGEX -> "REGEX"
+        MATCH_CONTAINS -> "CONTAINS"
+        MATCH_SENDER_ID -> "SENDER"
+        MATCH_VIA_BOT -> "VIABOT"
+        else -> "UNKNOWN"
+    }
+
+    private fun actionName(action: Int): String = when (action) {
+        ACTION_HIDE -> "HIDE"
+        ACTION_COLLAPSE -> "COLLAPSE"
+        ACTION_SPOILER -> "SPOILER"
+        else -> "NONE"
     }
 
     private fun containsText(src: CharSequence?, needle: String, ci: Boolean): Boolean {

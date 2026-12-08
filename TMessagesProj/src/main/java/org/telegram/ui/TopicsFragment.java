@@ -664,6 +664,9 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
                 TLRPC.TL_forumTopic topic;
                 switch (id) {
                     case toggle_id:
+                        // 同上：显式切到消息模式时清掉本群的布局覆盖，否则会又被
+                        // DialogConfig 拉回话题标签模式。
+                        DialogConfig.setCustomForumTabsMode(-chatId, DialogConfig.FORUM_LAYOUT_DEFAULT);
                         getMessagesController().getTopicsController().toggleViewForumAsMessages(chatId, true);
                         finishDialogRightSlidingPreviewOnTransitionEnd = true;
                         Bundle bundle = new Bundle();
