@@ -23350,7 +23350,8 @@ public class ChatActivity extends BaseFragment implements
         // 于是调用方会不停地用同一个 max_id 重拉同一页：底部 loading 圈一直转、列表也滑不动。
         // 这里补两条判据：已经拿到会话最新一条消息 / 连续多页没有任何新内容，都算到底。
         boolean cacheForwardEndReached = false;
-        if (isCache && load_type == 1 && !forwardEndReached[loadIndex]) {
+        // 加密聊天的 id 边界字段初值方向相反，minMessageId 会停在 MAX_VALUE，不能参与比较，直接跳过
+        if (isCache && load_type == 1 && !forwardEndReached[loadIndex] && currentEncryptedChat == null) {
             // 正数 id 时字段名是反的：minMessageId 存的是已加载的最大 mid
             final int newestLoadedId = Math.max(loaded_max_id, minMessageId[loadIndex]);
             if (loaded_max_id != 0) {
